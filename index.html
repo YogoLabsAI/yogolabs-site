@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yogo Labs | AI Security Research &amp; Inference Optimization</title>
+  <meta name="description" content="Yogo Labs is an independent AI security research firm specializing in AI security, local inference optimization, and open-source systems research." />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" type="image/svg+xml" href="public/yogo-labs-mark.svg" />
+  <link rel="apple-touch-icon" href="public/yogo-labs-x-profile.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body>
+  <header class="nav-wrap" id="navWrap">
+    <div class="container nav">
+      <a href="#top" class="brand" aria-label="Yogo Labs home">
+        <img class="brand-mark" src="public/yogo-labs-mark.svg" alt="" width="25" height="24" />
+        <span class="brand-name">Yogo Labs</span>
+      </a>
+
+      <nav class="nav-links" id="navLinks" aria-label="Primary">
+        <a href="#security">AI security</a>
+        <a href="#research">YogoHBP research</a>
+        <a href="#book">Book</a>
+        <a href="#repos">Repositories</a>
+        <a href="https://github.com/YogoLabsAI" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#contact" class="btn btn-primary btn-sm">Get in touch</a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <h1>
+            <span>AI security research.</span>
+            <span class="h1-soft">Inference optimization.</span>
+          </h1>
+          <div class="hero-side">
+            <p class="hero-sub">
+              Yogo Labs is an independent AI security research firm. Informed by 6+ years of offensive security experience,
+              we publish open-source research on model-layer security, agent hardening, and low-level inference optimization.
+            </p>
+            <div class="hero-cta">
+              <a href="#research" class="btn btn-primary">Read YogoHBP research <span class="arrow" aria-hidden="true">→</span></a>
+              <a href="#book" class="btn btn-ghost">Own Your Intelligence</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="console reveal">
+          <div class="console-code">
+            <div class="console-head">
+              <div class="code-tabs" role="tablist" aria-label="Quick start">
+                <button class="code-tab active" data-tab="yogohbp" role="tab" aria-selected="true">YogoHBP 2-bit</button>
+                <button class="code-tab" data-tab="numpy" role="tab" aria-selected="false">Pure NumPy (Book)</button>
+              </div>
+              <button class="copy-btn" id="copyCodeBtn" type="button">Copy</button>
+            </div>
+
+            <div class="code-body">
+              <pre class="code-pane active" data-pane="yogohbp"><code><span class="c-dim"># YogoHBP v5 — zero-calib Walsh-Hadamard 2-bit MoE engine (llama_yogo)</span>
+yogo-hbp-convert.exe NemoChonk-Nano-95B-MXFP4.gguf ./nemochonk_hbp
+
+<span class="c-dim"># GPU-native zero-copy CUDA Graphs + /O2 /arch:AVX2 DDR4 (24 GB VRAM)</span>
+YOGO_HBP_DIR=<span class="c-str">./nemochonk_hbp</span> YOGO_HBP_TOP_M=<span class="c-str">0</span> YOGO_HBP_NATIVE_CUDA=<span class="c-str">1</span> \
+  llama-bench -m NemoChonk-Nano-95B-MXFP4.gguf -ngl 999 -ot exps=CPU -fa 1
+
+<span class="c-dim"># −47.2% MoE size (49.7 → 26.3 GiB) · 17.78 t/s warm (5.68× CPU offload)</span>
+<span class="c-dim"># 8.80 Wiki / 3.36 Code PPL (all 512 exps) · GLM-5.3 320B: 2.97 t/s (6.91×)</span></code></pre>
+
+              <pre class="code-pane" data-pane="numpy"><code><span class="c-dim"># Own Your Intelligence: ~650-line pure Python + NumPy Qwen3-0.6B engine</span>
+<span class="c-kw">from</span> engine <span class="c-kw">import</span> Qwen3, Tokenizer, generate
+
+tok = Tokenizer(<span class="c-str">"models/qwen3-0.6b"</span>)
+model = Qwen3(<span class="c-str">"models/qwen3-0.6b"</span>)
+
+<span class="c-dim"># Verified against Hugging Face Transformers (tests/test_hf_parity.py):</span>
+<span class="c-dim"># tokenizer 10/10 exact · float32 max diff 3.48e-05 · 10.44 tok/s CPU</span>
+print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</code></pre>
+            </div>
+          </div>
+
+          <aside class="console-readout" aria-label="Measured performance">
+            <div class="readout-head">
+              <span class="live-dot" aria-hidden="true"></span>
+              Measured on silicon
+            </div>
+            <dl class="readout">
+              <div><dt>NemoChonk-Nano 95B</dt><dd>17.8 <small>tok/s</small></dd></div>
+              <div><dt>GLM-5.3-Flash 320B</dt><dd>2.97 <small>tok/s</small></dd></div>
+              <div><dt>OLMoE-7B (100% VRAM)</dt><dd>144.5 <small>tok/s</small></dd></div>
+              <div><dt>MoE weight reduction</dt><dd>−47.2<small>%</small></dd></div>
+              <div><dt>Book HF logit parity</dt><dd>3.48e-5</dd></div>
+            </dl>
+            <p class="readout-foot">YogoHBP v5 on RTX 3080 Ti + RTX 3060 (24 GB VRAM) + 64 GB DDR4, and Qwen3-0.6B pure NumPy.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Principles -->
+    <section class="principles">
+      <div class="container split">
+        <p class="label">Principles</p>
+        <div>
+          <p class="statement">
+            Named after the Yogo sapphire: naturally pure out of the ground, with no artificial heat treatment.
+            <span>We run an independent AI security research firm the same way.</span>
+          </p>
+          <dl class="rows reveal">
+            <div>
+              <dt>Offensive security roots</dt>
+              <dd>Informed by 6+ years of offensive security experience—investigating weights supply chains, prompt injection, agent sandboxing, and mechanistic model behavior.</dd>
+            </div>
+            <div>
+              <dt>Systems-level inference</dt>
+              <dd>We optimize down to CUDA kernels and quantized MoE weight layouts so security researchers and engineers can run capable models locally.</dd>
+            </div>
+            <div>
+              <dt>Independent &amp; reproducible</dt>
+              <dd>MIT-licensed code, hash-verifiable weights, and real consumer-GPU benchmarks—zero telemetry, zero cloud lock-in, and zero external egress.</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Security Research -->
+    <section id="security" class="section section-wash">
+      <div class="container split">
+        <p class="label">AI security</p>
+        <div>
+          <div class="sec-head">
+            <h2>Independent AI security research grounded in offensive practice.</h2>
+            <p>
+              Informed by <strong>6+ years of offensive security experience</strong>. As teams wire LLMs directly into
+              files, APIs, and codebases, we publish open-source research, reproducible test harnesses, and defensive
+              architectures across both classic exploit classes and model-layer attacks.
+            </p>
+          </div>
+
+          <div class="tiers reveal">
+            <article class="tier">
+              <p class="tier-index">01/</p>
+              <h3>LLM &amp; Agent Failure Modes</h3>
+              <p class="tier-desc">Studying how RAG pipelines, coding agents, and tool-calling loops break under adversarial inputs.</p>
+              <ul>
+                <li>Direct and indirect prompt injection via PDFs, web content, and logs</li>
+                <li>Tool-calling abuse, path traversal, and command-sandbox escapes</li>
+                <li>System prompt extraction, data exfiltration, and guardrail stress testing</li>
+                <li>Open-source reference defenses and reproducible test harnesses</li>
+              </ul>
+            </article>
+
+            <article class="tier tier-featured">
+              <p class="tier-index">02/ <span>Core focus</span></p>
+              <h3>Local AI Hardening</h3>
+              <p class="tier-desc">Researching practical security boundaries for self-hosted inference servers from disk to API.</p>
+              <ul>
+                <li>Weights supply-chain integrity (SHA-256 verification, pickle RCE avoidance)</li>
+                <li>Endpoint authentication, loopback/VLAN isolation, and zero-egress setups</li>
+                <li>Context isolation and multi-slot concurrency behavior on local engines</li>
+                <li>Threat modeling for private document OCR and local RAG stacks</li>
+              </ul>
+            </article>
+
+            <article class="tier">
+              <p class="tier-index">03/</p>
+              <h3>Refusal &amp; Abliteration Research</h3>
+              <p class="tier-desc">Mechanistic analysis of model behavior for open security research and defensive evaluation.</p>
+              <ul>
+                <li>Residual-stream activation steering and refusal-direction analysis</li>
+                <li>Non-refusing local research models for malware, phishing, and exploit study</li>
+                <li>Automated KL-divergence, perplexity, and capability-retention benchmarking</li>
+                <li>Reproducible quantization and evaluation pipelines</li>
+              </ul>
+            </article>
+          </div>
+          <a href="#contact" class="text-link">Collaborate on AI security research <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- YogoHBP Research -->
+    <section id="research" class="section">
+      <div class="container split">
+        <p class="label">YogoHBP research</p>
+        <div>
+          <div class="sec-head">
+            <h2>Zero-calibration 2-bit Walsh-Hadamard MoE inference on consumer GPUs.</h2>
+            <p>
+              <strong>YogoHBP</strong> (<em>Yogo Hadamard Bit-Planes</em>) is our open-source quantization format and GPU-native
+              execution engine inside <code>llama.cpp</code> for running 95B–320B+ Mixture-of-Experts models on modest consumer
+              hardware (24 GB VRAM + 64 GB DDR4). Building on Hadamard rotation theory (<em>QuIP#</em>, <em>QuaRot</em>,
+              <em>PolarQuant</em>) and bit-plane offloading (<em>MoE-Lego</em>), YogoHBP shrinks MoE weights by nearly half with
+              zero calibration data and executes VRAM-resident layers directly on CUDA Graphs without copying host weights.
+              <a href="public/research/YogoHBP_Paper.pdf" target="_blank" rel="noopener" class="text-link">Read the technical paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
+            </p>
+          </div>
+
+          <dl class="rows reveal">
+            <div>
+              <dt>Block-256 FWHT 2-bit</dt>
+              <dd>Auto block-256 Fast Walsh-Hadamard 2-bit residual bit-planes (<code>2b+2b</code>) convert a 95B <code>MXFP4</code> GGUF in 7.3 min with zero calibration data, cutting NemoChonk-Nano-95B MoE storage −47.2% (49.72 → 26.25 GiB) while holding <strong>8.80</strong> WikiText-2 and <strong>3.36</strong> Code/Security PPL (vs. 7.07 / 2.82 native MXFP4) with all 512 experts alive.</dd>
+            </div>
+            <div>
+              <dt>GPU-native zero-copy</dt>
+              <dd>A lightweight <code>ggml-backend</code> scheduler bypass skips allocating or copying host weights while running <code>FWHT → uint4 LDG.E.128 dp4a GEMV → iFWHT</code> directly on <code>ctx.stream()</code> with full CUDA Graph capture and bit-exact <code>/O2 /arch:AVX2</code> DDR4 overflow. Reaches <strong>144.5 tok/s</strong> on OLMoE-1B-7B (100% VRAM), <strong>17.78 tok/s</strong> warm decode (<strong>5.68×</strong> vs. CPU offload, <strong>1.81×</strong> vs. native MXFP4; 41.3 tok/s prefill) on NemoChonk-Nano-95B, and <strong>2.97 ± 0.15 tok/s</strong> (<strong>6.91×</strong> vs. stock <code>llama.cpp</code>) on GLM-5.3-Flash 320.76B.</dd>
+            </div>
+            <div>
+              <dt>Empirical falsification</dt>
+              <dd>Alongside positive speedups, the paper documents five systematically falsified MoE compression ideas—including cross-expert residual SVD (183 PPL, proving experts are full-rank), zero-renormalization 304/512 pruning on 512-expert MoEs (28.5 tok/s but 38.4 Wiki PPL), dynamic SwiGLU neuron skipping, stacked 2-bit router skipping, and 1.25 bpw zero-calib VQ (1,826 PPL).</dd>
+            </div>
+          </dl>
+
+          <div class="figures">
+            <p class="label label-inline">Figures <span>Select one to view at full resolution</span></p>
+            <div class="plates">
+              <figure class="plate plate-wide reveal">
+                <button type="button" class="plate-zoom" data-zoom="public/research/fig1_yogohbp_scaling_speed.png" aria-label="Enlarge figure 1: YogoHBP v5 live throughput across 7B, 95B, and 320.76B MoEs">
+                  <img src="public/research/fig1_yogohbp_scaling_speed.png" alt="Three-panel bar chart comparing YogoHBP v5 live decode throughput on NemoChonk-Nano-95B, GLM-5.3-Flash 320.76B, and OLMoE-1B-7B on a 24 GB consumer desktop." loading="lazy" />
+                </button>
+                <figcaption>
+                  <div>
+                    <span class="plate-index">Fig. 1 · YogoHBP Technical Paper</span>
+                    <strong>Live throughput across 7B, 95B &amp; 320.76B MoEs on a single 24 GB desktop</strong>
+                  </div>
+                  <p>GPU-native zero-copy CUDA Graphs + AVX2 DDR4 (RTX 3080 Ti + RTX 3060 + 64 GB DDR4): <strong>17.78 tok/s</strong> warm on NemoChonk-Nano-95B (5.68× CPU offload), <strong>2.97 tok/s</strong> on GLM-5.3-Flash 320.76B (6.91×), and <strong>144.5 tok/s</strong> on OLMoE-1B-7B. <a href="public/research/YogoHBP_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
+                </figcaption>
+              </figure>
+              <figure class="plate plate-wide reveal">
+                <button type="button" class="plate-zoom" data-zoom="public/research/fig2_yogohbp_ppl_falsification.png" aria-label="Enlarge figure 2: YogoHBP quality scaling law and empirical falsification map">
+                  <img src="public/research/fig2_yogohbp_ppl_falsification.png" alt="Two-panel chart showing YogoHBP 2-bit perplexity scaling from 7B to 95B MoEs and log-scale empirical falsification of five alternative compression methods." loading="lazy" />
+                </button>
+                <figcaption>
+                  <div>
+                    <span class="plate-index">Fig. 2 · Scaling Law &amp; Falsification</span>
+                    <strong>Zero-calibration 2-bit quality scaling (7B → 95B) and empirical falsification map</strong>
+                  </div>
+                  <p>At 95B scale, zero-calib YogoHBP 2-bit holds <strong>8.80</strong> WikiText-2 / <strong>3.36</strong> Code PPL (−47.2% size, beating 7B Q4_K_M), while cleanly falsifying cross-expert residual SVD (183 PPL), 304/512 pruning on 512-expert MoEs (38.4 PPL), and 1.25 bpw VQ (1,826 PPL).</p>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open-Source Repositories -->
+    <section id="repos" class="section section-wash">
+      <div class="container split">
+        <p class="label">Repositories</p>
+        <div>
+          <div class="sec-head">
+            <h2>Open-source research code you can read, verify, and run.</h2>
+            <p>
+              Everything we publish on GitHub is MIT-licensed, documented with exact reproduction steps, and verified against
+              reference implementations or real hardware benchmarks.
+            </p>
+          </div>
+
+          <div class="table-wrap reveal">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Repository</th>
+                  <th>Stack</th>
+                  <th>Verified metrics</th>
+                  <th>License</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <strong>yogohbp / llama_yogo</strong>
+                    <span class="sub-cell">Zero-calibration Walsh-Hadamard 2-bit progressive bit-planes + GPU-native zero-copy CUDA Graph engine &amp; <a href="public/research/YogoHBP_Paper.pdf" target="_blank" rel="noopener">technical paper (PDF)</a></span>
+                  </td>
+                  <td class="mono">CUDA C++ / AVX2<br />llama.cpp fork</td>
+                  <td class="mono"><b>144.5 t/s</b> OLMoE · <b>17.8 t/s</b> 95B<br /><b>6.91×</b> 320B · −47.2% MoE size</td>
+                  <td><span class="status status-live">MIT</span></td>
+                </tr>
+                <tr>
+                  <td>
+                    <strong>own-your-intelligence</strong>
+                    <span class="sub-cell">~650-line pure Python + NumPy Qwen3-0.6B engine, 5 hands-on labs (RAG, sandboxed tools, LoRA, steering) &amp; companion manuscript repo</span>
+                  </td>
+                  <td class="mono">Python 3.11+<br />NumPy only</td>
+                  <td class="mono"><b>3.48e-05</b> max HF diff<br />10/10 tokenizer · 10.44 t/s CPU</td>
+                  <td><span class="status status-live">MIT</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <a href="https://github.com/YogoLabsAI" target="_blank" rel="noopener" class="text-link">Browse all repositories on GitHub <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Book -->
+    <section id="book" class="section section-ink">
+      <div class="container book">
+        <div class="book-cover-art reveal">
+          <img src="public/book/own-your-intelligence-cover.jpg" alt="Own Your Intelligence: Understanding, Running, and Building Local AI with Open-Weight Models — Yogo Labs" loading="lazy" />
+        </div>
+
+        <div class="book-copy">
+          <p class="label">The book</p>
+          <h2>Own Your Intelligence</h2>
+          <p>
+            A hands-on guide to local AI from first principles, including weights supply-chain security, endpoint hardening,
+            and prompt-injection defense. Go from verifying your first offline <code>safetensors</code> hash to writing a working
+            638-line pure Python + NumPy Qwen3 inference engine that matches Hugging Face Transformers to <code>3.48e-05</code>.
+          </p>
+
+          <dl class="book-stats">
+            <div><dt>13</dt><dd>verified chapters</dd></div>
+            <div><dt>5</dt><dd>hands-on labs</dd></div>
+            <div><dt>41</dt><dd>300-DPI diagrams</dd></div>
+            <div><dt>MIT</dt><dd>companion code</dd></div>
+          </dl>
+
+          <div class="hero-cta">
+            <a href="#contact" class="btn btn-light">Get notified on launch <span class="arrow" aria-hidden="true">→</span></a>
+            <a href="https://github.com/YogoLabsAI" target="_blank" rel="noopener" class="btn btn-ghost-dark">Companion GitHub repo</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact" class="section">
+      <div class="container contact">
+        <div>
+          <p class="label">Get in touch</p>
+          <h2>Collaborate with Yogo Labs.</h2>
+          <p class="contact-lede">
+            Interested in AI security research collaboration, inference optimization benchmarks,
+            or launch updates for <em>Own Your Intelligence</em>? Send a note below.
+          </p>
+          <dl class="rows rows-tight">
+            <div><dt>Email</dt><dd><a href="mailto:hello@yogolabs.io">hello@yogolabs.io</a></dd></div>
+            <div><dt>Focus</dt><dd>Independent AI security research &amp; inference optimization.</dd></div>
+          </dl>
+        </div>
+
+        <form class="contact-form" id="contactForm">
+          <div class="field-pair">
+            <div class="field">
+              <label for="name">Name</label>
+              <input id="name" name="name" type="text" placeholder="Jane Doe" required />
+            </div>
+            <div class="field">
+              <label for="email">Work email</label>
+              <input id="email" name="email" type="email" placeholder="jane@company.com" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="interest">What are you reaching out about?</label>
+            <select id="interest" name="interest">
+              <option value="research">AI security research &amp; collaboration</option>
+              <option value="inference">Inference optimization &amp; benchmarks</option>
+              <option value="book">Own Your Intelligence: book &amp; launch updates</option>
+              <option value="opensource">Open-source repos / other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="notes">Details <span>(optional)</span></label>
+            <textarea id="notes" name="notes" rows="4" placeholder="Scope, target architecture, hardware, or question"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Send inquiry <span class="arrow" aria-hidden="true">→</span></button>
+          <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <img class="brand-mark" src="public/yogo-labs-mark.svg" alt="" width="25" height="24" />
+        <span class="brand-name">Yogo Labs</span>
+        <span>AI security research &amp; inference optimization</span>
+      </div>
+      <div class="footer-links">
+        <a href="#security">AI security</a>
+        <a href="#research">YogoHBP research</a>
+        <a href="#book">Book</a>
+        <a href="#repos">Repositories</a>
+        <a href="https://github.com/YogoLabsAI" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="researchLightbox" role="dialog" aria-modal="true" aria-label="Research figure" hidden>
+    <button type="button" class="lightbox-close" id="researchLightboxClose">Close</button>
+    <img id="researchLightboxImg" src="" alt="" />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

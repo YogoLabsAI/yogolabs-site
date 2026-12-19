@@ -223,7 +223,7 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               and <strong>YogoBatch-E8 / YogoSpec-Ring</strong>—breaks the 24&nbsp;GB consumer VRAM wall on
               <code>NemoChonk-Nano-95B-A7B</code> (512/512 experts alive, <code>RTX 3080 Ti + RTX 3060</code>).
               Building on Hadamard-rotated E<sub>8</sub> lattice foundations (<em>QuIP#</em>, ICML 2024; <em>QuaRot</em>),
-              all code, benchmarks, and falsified experiments are open-source and reproducible.
+              all code, benchmarks, and technical papers are open-source and reproducible.
             </p>
             <div class="hero-cta" style="margin-top:20px;">
               <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="btn btn-primary">Read technical paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
@@ -327,13 +327,6 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
             </table>
           </div>
 
-          <dl class="rows reveal" style="margin-top:24px;">
-            <div>
-              <dt>Empirical falsification</dt>
-              <dd>We also publish six cleanly falsified MoE compression dead ends: <strong>1.58b scalar ternary</strong> (39.77 PPL), <strong>304/512 cold-expert pruning</strong> on 512-expert MoEs (38.37 PPL), <strong>cross-expert SVD</strong> (183 PPL), <strong>1.25 bpw zero-calib VQ</strong> (1,826 PPL), <strong>Q4_0 on GDP-SSM QKV + 262K LM heads</strong> (50.35 tok/s but instruct loops), and <strong><code>__constant__</code> LUT warp serialization</strong> (73.1 vs. 122.4 tok/s).</dd>
-            </div>
-          </dl>
-
           <div class="figures">
             <p class="label label-inline">Figures <span>Select one to view at full resolution</span></p>
             <div class="plates">
@@ -350,15 +343,15 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
                 </figcaption>
               </figure>
               <figure class="plate plate-wide reveal">
-                <button type="button" class="plate-zoom" data-zoom="public/research/fig2_yogolattice_pareto_spec.png" aria-label="Enlarge figure 2: YogoLattice E8-16bit quality vs footprint and empirical falsification map">
-                  <img src="public/research/fig2_yogolattice_pareto_spec.png" alt="Two-panel chart comparing MXFP4, YogoHBP 2.50b, and YogoLattice E8 2.06b perplexity alongside log-scale empirical falsification of collapsed compression methods." loading="lazy" />
+                <button type="button" class="plate-zoom" data-zoom="public/research/fig2_yogolattice_quality_memory.png" aria-label="Enlarge figure 2: YogoLattice E8-16bit memory compression and perplexity preservation">
+                  <img src="public/research/fig2_yogolattice_quality_memory.png" alt="Two-panel chart comparing MXFP4, YogoHBP 2.50b, and YogoLattice E8 2.06b MoE footprint and WikiText-2 / Code perplexity on NemoChonk-Nano-95B." loading="lazy" />
                 </button>
                 <figcaption>
                   <div>
-                    <span class="plate-index">Fig. 2 · Quality Pareto &amp; Falsification</span>
-                    <strong>2.063 bpw E<sub>8</sub> quality preservation (&minus;56.5% size) &amp; empirical falsification map</strong>
+                    <span class="plate-index">Fig. 2 · Memory &amp; Quality Preservation</span>
+                    <strong>−56.5% MoE footprint (49.72 &rarr; 21.66 GiB) while beating 2.50 bpw scalar perplexity</strong>
                   </div>
-                  <p><code>YogoLattice E8-16bit</code> holds <strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL at 21.66&nbsp;GiB while isolating the exact 2.06&nbsp;bpw floor against collapsed alternatives.</p>
+                  <p>Zero-calibration <code>YogoLattice E8-16bit</code> fits 75–80% of a 95B 512-expert model into 24&nbsp;GB consumer VRAM while holding <strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL.</p>
                 </figcaption>
               </figure>
             </div>

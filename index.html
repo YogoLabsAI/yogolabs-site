@@ -23,7 +23,8 @@
 
       <nav class="nav-links" id="navLinks" aria-label="Primary">
         <a href="#security">AI security</a>
-        <a href="#research">YogoHBP research</a>
+        <a href="training/index.html">Training</a>
+        <a href="#research">Research</a>
         <a href="#book">Book</a>
         <a href="#repos">Repositories</a>
         <a href="https://github.com/YogoLabsAI" target="_blank" rel="noopener">GitHub</a>
@@ -53,7 +54,7 @@
               we publish open-source research on model-layer security, agent hardening, and low-level inference optimization.
             </p>
             <div class="hero-cta">
-              <a href="#research" class="btn btn-primary">Read YogoHBP research <span class="arrow" aria-hidden="true">→</span></a>
+              <a href="#research" class="btn btn-primary">Read latest research <span class="arrow" aria-hidden="true">→</span></a>
               <a href="#book" class="btn btn-ghost">Own Your Intelligence</a>
             </div>
           </div>
@@ -63,22 +64,22 @@
           <div class="console-code">
             <div class="console-head">
               <div class="code-tabs" role="tablist" aria-label="Quick start">
-                <button class="code-tab active" data-tab="yogohbp" role="tab" aria-selected="true">YogoHBP 2-bit</button>
+                <button class="code-tab active" data-tab="yogohbp" role="tab" aria-selected="true">YogoEngine E8-16bit</button>
                 <button class="code-tab" data-tab="numpy" role="tab" aria-selected="false">Pure NumPy (Book)</button>
               </div>
               <button class="copy-btn" id="copyCodeBtn" type="button">Copy</button>
             </div>
 
             <div class="code-body">
-              <pre class="code-pane active" data-pane="yogohbp"><code><span class="c-dim"># YogoHBP v5 — zero-calib Walsh-Hadamard 2-bit MoE engine (llama_yogo)</span>
-yogo-hbp-convert.exe NemoChonk-Nano-95B-MXFP4.gguf ./nemochonk_hbp
+              <pre class="code-pane active" data-pane="yogohbp"><code><span class="c-dim"># 1. Compress 95B 512-expert MoE to 2.063 bpw YogoLattice E8-16bit (0-calib)</span>
+yogo-hbp-convert.exe --e8 NemoChonk-Nano-95B-MXFP4.gguf ./nemochonk_e8
 
-<span class="c-dim"># GPU-native zero-copy CUDA Graphs + /O2 /arch:AVX2 DDR4 (24 GB VRAM)</span>
-YOGO_HBP_DIR=<span class="c-str">./nemochonk_hbp</span> YOGO_HBP_TOP_M=<span class="c-str">0</span> YOGO_HBP_NATIVE_CUDA=<span class="c-str">1</span> \
-  llama-bench -m NemoChonk-Nano-95B-MXFP4.gguf -ngl 999 -ot exps=CPU -fa 1
+<span class="c-dim"># 2. Launch standalone pure-CUDA YogoEngine (3 CUDA Graphs, 128K ctx, OpenAI API)</span>
+yogo-engine.exe NemoChonk-Nano-95B-MXFP4.gguf ./nemochonk_e8 \
+  --serve <span class="c-str">8080</span> --ctx <span class="c-str">131072</span>
 
-<span class="c-dim"># −47.2% MoE size (49.7 → 26.3 GiB) · 17.78 t/s warm (5.68× CPU offload)</span>
-<span class="c-dim"># 8.80 Wiki / 3.36 Code PPL (all 512 exps) · GLM-5.3 320B: 2.97 t/s (6.91×)</span></code></pre>
+<span class="c-dim"># −56.5% MoE size (49.7 → 21.7 GiB) · 39.06 tok/s decode (12.6× CPU offload)</span>
+<span class="c-dim"># 90.6 tok/s B=16 prefill · 23.0 GB/s PCIe 4.0 E8 · 8.78 Wiki / 3.31 Code PPL</span></code></pre>
 
               <pre class="code-pane" data-pane="numpy"><code><span class="c-dim"># Own Your Intelligence: ~650-line pure Python + NumPy Qwen3-0.6B engine</span>
 <span class="c-kw">from</span> engine <span class="c-kw">import</span> Qwen3, Tokenizer, generate
@@ -98,13 +99,13 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               Measured on silicon
             </div>
             <dl class="readout">
-              <div><dt>NemoChonk-Nano 95B</dt><dd>17.8 <small>tok/s</small></dd></div>
-              <div><dt>GLM-5.3-Flash 320B</dt><dd>2.97 <small>tok/s</small></dd></div>
-              <div><dt>OLMoE-7B (100% VRAM)</dt><dd>144.5 <small>tok/s</small></dd></div>
-              <div><dt>MoE weight reduction</dt><dd>−47.2<small>%</small></dd></div>
-              <div><dt>Book HF logit parity</dt><dd>3.48e-5</dd></div>
+              <div><dt>NemoChonk-Nano 95B</dt><dd>39.1 <small>tok/s</small></dd></div>
+              <div><dt>YogoBatch-E8 (B=16)</dt><dd>90.6 <small>tok/s</small></dd></div>
+              <div><dt>PCIe 4.0 E8 stream</dt><dd>23.0 <small>GB/s</small></dd></div>
+              <div><dt>MoE weight reduction</dt><dd>−56.5<small>%</small></dd></div>
+              <div><dt>SSM ring parity</dt><dd>320/320</dd></div>
             </dl>
-            <p class="readout-foot">YogoHBP v5 on RTX 3080 Ti + RTX 3060 (24 GB VRAM) + 64 GB DDR4, and Qwen3-0.6B pure NumPy.</p>
+            <p class="readout-foot">Standalone YogoEngine + YogoLattice E8-16bit on RTX 3080 Ti + RTX 3060 (24 GB VRAM, 128K ctx).</p>
           </aside>
         </div>
       </div>
@@ -193,35 +194,58 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
       </div>
     </section>
 
-    <!-- YogoHBP Research -->
-    <section id="research" class="section">
+    <section id="training" class="section">
       <div class="container split">
-        <p class="label">YogoHBP research</p>
+        <p class="label">Free training / AIS-100</p>
         <div>
           <div class="sec-head">
-            <h2>Zero-calibration 2-bit Walsh-Hadamard MoE inference on consumer GPUs.</h2>
+            <h2>AI Security Fundamentals</h2>
+            <p>An introductory course for developers and security practitioners who want to understand how AI applications fail. Learn to recognize prompt injection, protect private data, review agent permissions and verify a security fix.</p>
+            <p>Five hours · Self-paced · No account or GPU required</p>
+          </div>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="training/index.html">Explore the course →</a>
+            <a class="btn btn-ghost" href="training/AIS-100.pdf">Course book ↓</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- YogoLattice & YogoEngine Research -->
+    <section id="research" class="section">
+      <div class="container split">
+        <p class="label">Inference research</p>
+        <div>
+          <div class="sec-head">
+            <h2>Running 95B 512-expert MoE models at 39–90 tok/s on consumer dual GPUs.</h2>
             <p>
-              <strong>YogoHBP</strong> (<em>Yogo Hadamard Bit-Planes</em>) is our open-source quantization format and GPU-native
-              execution engine inside <code>llama.cpp</code> for running 95B–320B+ Mixture-of-Experts models on modest consumer
-              hardware (24 GB VRAM + 64 GB DDR4). Building on Hadamard rotation theory (<em>QuIP#</em>, <em>QuaRot</em>,
-              <em>PolarQuant</em>) and bit-plane offloading (<em>MoE-Lego</em>), YogoHBP shrinks MoE weights by nearly half with
-              zero calibration data and executes VRAM-resident layers directly on CUDA Graphs without copying host weights.
-              <a href="public/research/YogoHBP_Paper.pdf" target="_blank" rel="noopener" class="text-link">Read the technical paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
+              <strong>YogoLattice E8-16bit</strong> and our standalone pure-CUDA <strong>YogoEngine</strong> push frontier-scale
+              Mixture-of-Experts models onto modest consumer hardware (<code>RTX 3080 Ti 12 GB + RTX 3060 12 GB</code>).
+              Building on Hadamard-rotated E<sub>8</sub> lattice theory (<em>QuIP#</em>, ICML 2024) and <em>QuaRot</em>, we combine
+              zero-calibration <code>2.063 bpw</code> 8D lattice compression, <strong>92%-peak PCIe 4.0 GPU-direct streaming</strong>,
+              3 single-GPU WDDM CUDA Graphs, and a <strong>40-&mu;s zero-recompute VRAM SSM rollback ring</strong>—taking
+              <code>NemoChonk-Nano-95B-A7B</code> (all 512 experts alive) from <strong>3.11 tok/s</strong> CPU offload to
+              <strong>39.06 tok/s</strong> sustained decode (<strong>12.56&times;</strong>) and <strong>90.6 tok/s</strong> batched prefill with <strong>128K context</strong>.
+              <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="text-link">Read the technical paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
             </p>
           </div>
 
           <dl class="rows reveal">
             <div>
-              <dt>Block-256 FWHT 2-bit</dt>
-              <dd>Auto block-256 Fast Walsh-Hadamard 2-bit residual bit-planes (<code>2b+2b</code>) convert a 95B <code>MXFP4</code> GGUF in 7.3 min with zero calibration data, cutting NemoChonk-Nano-95B MoE storage −47.2% (49.72 → 26.25 GiB) while holding <strong>8.80</strong> WikiText-2 and <strong>3.36</strong> Code/Security PPL (vs. 7.07 / 2.82 native MXFP4) with all 512 experts alive.</dd>
+              <dt>YogoLattice E8-16bit</dt>
+              <dd>Packs 8 FWHT-rotated weights into 16 bits (<code>2.063 bpw</code>) decoded branchlessly via a 4&nbsp;KB <code>__shared__</code>-memory LUT with bit-63 precomputed parity. Shrinks <code>NemoChonk-Nano-95B</code> MoE storage <strong>&minus;56.5%</strong> (49.72 &rarr; 21.66&nbsp;GiB) in 6&nbsp;min with zero calibration data while beating 2.50&nbsp;bpw scalar quality (<strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL). Spilled experts stream directly over PCIe&nbsp;4.0&nbsp;x16 at <strong>23.0&nbsp;GB/s</strong> (92% of physical peak).</dd>
             </div>
             <div>
-              <dt>GPU-native zero-copy</dt>
-              <dd>A lightweight <code>ggml-backend</code> scheduler bypass skips allocating or copying host weights while running <code>FWHT → uint4 LDG.E.128 dp4a GEMV → iFWHT</code> directly on <code>ctx.stream()</code> with full CUDA Graph capture and bit-exact <code>/O2 /arch:AVX2</code> DDR4 overflow. Reaches <strong>144.5 tok/s</strong> on OLMoE-1B-7B (100% VRAM), <strong>17.78 tok/s</strong> warm decode (<strong>5.68×</strong> vs. CPU offload, <strong>1.81×</strong> vs. native MXFP4; 41.3 tok/s prefill) on NemoChonk-Nano-95B, and <strong>2.97 ± 0.15 tok/s</strong> (<strong>6.91×</strong> vs. stock <code>llama.cpp</code>) on GLM-5.3-Flash 320.76B.</dd>
+              <dt>Standalone YogoEngine</dt>
+              <dd>Pure-CUDA dual-GPU engine with zero <code>llama.cpp</code> runtime dependency: 3 single-GPU WDDM CUDA Graphs (<code>0</code> slow PCIe&nbsp;3.0 spill on GPU1), dual-stream Shortcut MoE concurrency, <strong>10&times;</strong> linearity-reduced iFWHT super-kernels, native <code>128&times;64</code> GDP-SSM state (31.5&nbsp;MB total), <strong>128K context</strong>, and 2&nbsp;ms prefix state caching (TTFT 6.31&nbsp;s &rarr; <strong>0.48&nbsp;s</strong>). Hits <strong>39.06&nbsp;tok/s</strong> lossless decode (<strong>12.56&times;</strong> vs. CPU offload, <strong>3.98&times;</strong> vs. dual-GPU MXFP4).</dd>
+            </div>
+            <div>
+              <dt>YogoBatch-E8 &amp; SSM Ring</dt>
+              <dd>Unique-expert-grouped batched E<sub>8</sub> GEMM fetches and decodes each shared expert once per batch, scaling to <strong>79.5&nbsp;tok/s</strong> verification (8/8 bit-exact) and <strong>80.3–90.6&nbsp;tok/s</strong> prefill at <code>B=16</code>. Paired with an inline 8-slot VRAM GDP-SSM state ring (<strong>40-&mu;s zero-recompute rollback</strong>), verified <strong>320/320 (100.0%)</strong> bit-exact against <code>B=1</code> decode.</dd>
             </div>
             <div>
               <dt>Empirical falsification</dt>
-              <dd>Alongside positive speedups, the paper documents five systematically falsified MoE compression ideas—including cross-expert residual SVD (183 PPL, proving experts are full-rank), zero-renormalization 304/512 pruning on 512-expert MoEs (28.5 tok/s but 38.4 Wiki PPL), dynamic SwiGLU neuron skipping, stacked 2-bit router skipping, and 1.25 bpw zero-calib VQ (1,826 PPL).</dd>
+              <dd>Alongside positive breakthroughs, the paper documents six cleanly falsified approaches: 1.58b scalar ternary (39.77 PPL), 304/512 cold-expert pruning on 512-expert MoEs (38.37 PPL), cross-expert residual SVD (183 PPL), 1.25&nbsp;bpw zero-calib VQ (1,826 PPL), <code>Q4_0</code> on GDP-SSM <code>QKV</code> + 262K LM heads (50.35&nbsp;tok/s but instruct degradation), and <code>__constant__</code> LUT warp serialization.</dd>
             </div>
           </dl>
 
@@ -229,27 +253,27 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
             <p class="label label-inline">Figures <span>Select one to view at full resolution</span></p>
             <div class="plates">
               <figure class="plate plate-wide reveal">
-                <button type="button" class="plate-zoom" data-zoom="public/research/fig1_yogohbp_scaling_speed.png" aria-label="Enlarge figure 1: YogoHBP v5 live throughput across 7B, 95B, and 320.76B MoEs">
-                  <img src="public/research/fig1_yogohbp_scaling_speed.png" alt="Three-panel bar chart comparing YogoHBP v5 live decode throughput on NemoChonk-Nano-95B, GLM-5.3-Flash 320.76B, and OLMoE-1B-7B on a 24 GB consumer desktop." loading="lazy" />
+                <button type="button" class="plate-zoom" data-zoom="public/research/fig1_yogolattice_speed.png" aria-label="Enlarge figure 1: YogoLattice E8-16bit and YogoEngine throughput progression and B=1..16 scaling">
+                  <img src="public/research/fig1_yogolattice_speed.png" alt="Two-panel chart showing NemoChonk-Nano-95B decode scaling from 3.11 to 39.06 tok/s and YogoBatch-E8 scaling from 23.9 to 80.3 tok/s across B=1..16 on consumer dual GPUs." loading="lazy" />
                 </button>
                 <figcaption>
                   <div>
-                    <span class="plate-index">Fig. 1 · YogoHBP Technical Paper</span>
-                    <strong>Live throughput across 7B, 95B &amp; 320.76B MoEs on a single 24 GB desktop</strong>
+                    <span class="plate-index">Fig. 1 · YogoLattice &amp; YogoEngine Paper</span>
+                    <strong>95B 512-expert decode progression (12.56&times;) &amp; YogoBatch-E8 scaling on 24 GB VRAM</strong>
                   </div>
-                  <p>GPU-native zero-copy CUDA Graphs + AVX2 DDR4 (RTX 3080 Ti + RTX 3060 + 64 GB DDR4): <strong>17.78 tok/s</strong> warm on NemoChonk-Nano-95B (5.68× CPU offload), <strong>2.97 tok/s</strong> on GLM-5.3-Flash 320.76B (6.91×), and <strong>144.5 tok/s</strong> on OLMoE-1B-7B. <a href="public/research/YogoHBP_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
+                  <p>Standalone pure-CUDA <code>YogoEngine</code> + <code>E8-16bit</code> reaches <strong>39.06 tok/s</strong> sustained decode (<strong>12.56&times;</strong> vs. CPU offload) and <strong>79.5–90.6 tok/s</strong> batched verification/prefill at <code>B=16</code> on RTX 3080 Ti + RTX 3060. <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
                 </figcaption>
               </figure>
               <figure class="plate plate-wide reveal">
-                <button type="button" class="plate-zoom" data-zoom="public/research/fig2_yogohbp_ppl_falsification.png" aria-label="Enlarge figure 2: YogoHBP quality scaling law and empirical falsification map">
-                  <img src="public/research/fig2_yogohbp_ppl_falsification.png" alt="Two-panel chart showing YogoHBP 2-bit perplexity scaling from 7B to 95B MoEs and log-scale empirical falsification of five alternative compression methods." loading="lazy" />
+                <button type="button" class="plate-zoom" data-zoom="public/research/fig2_yogolattice_pareto_spec.png" aria-label="Enlarge figure 2: YogoLattice E8-16bit quality vs footprint and empirical falsification map">
+                  <img src="public/research/fig2_yogolattice_pareto_spec.png" alt="Two-panel chart comparing MXFP4, YogoHBP 2.50b, and YogoLattice E8 2.06b perplexity alongside log-scale empirical falsification of collapsed compression methods." loading="lazy" />
                 </button>
                 <figcaption>
                   <div>
-                    <span class="plate-index">Fig. 2 · Scaling Law &amp; Falsification</span>
-                    <strong>Zero-calibration 2-bit quality scaling (7B → 95B) and empirical falsification map</strong>
+                    <span class="plate-index">Fig. 2 · Quality Pareto &amp; Falsification</span>
+                    <strong>2.063 bpw E<sub>8</sub> quality preservation (&minus;56.5% size) &amp; empirical falsification map</strong>
                   </div>
-                  <p>At 95B scale, zero-calib YogoHBP 2-bit holds <strong>8.80</strong> WikiText-2 / <strong>3.36</strong> Code PPL (−47.2% size, beating 7B Q4_K_M), while cleanly falsifying cross-expert residual SVD (183 PPL), 304/512 pruning on 512-expert MoEs (38.4 PPL), and 1.25 bpw VQ (1,826 PPL).</p>
+                  <p>At 95B scale, zero-calib <code>YogoLattice E8-16bit</code> holds <strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL (beating 2.50&nbsp;bpw scalar at 4.6&nbsp;GiB smaller size), while cleanly isolating the 2.06&nbsp;bpw floor against collapsed ternary, pruning, SVD, and VQ methods.</p>
                 </figcaption>
               </figure>
             </div>
@@ -284,11 +308,20 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               <tbody>
                 <tr>
                   <td>
+                    <strong>YogoEngine + YogoLattice E8</strong>
+                    <span class="sub-cell">Standalone pure-CUDA dual-GPU engine, 2.063 bpw E<sub>8</sub> MoE, 23 GB/s PCIe 4.0 streaming, 128K ctx, OpenAI tools API &amp; <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">technical paper (PDF)</a></span>
+                  </td>
+                  <td class="mono">Pure CUDA C++17<br />sm_86 / Zero ggml</td>
+                  <td class="mono"><b>39.1 t/s</b> 95B (12.6&times;) · <b>90.6 t/s</b> B=16<br /><b>&minus;56.5%</b> MoE · <b>320/320</b> SSM ring</td>
+                  <td><span class="status status-live">MIT</span></td>
+                </tr>
+                <tr>
+                  <td>
                     <strong>yogohbp / llama_yogo</strong>
-                    <span class="sub-cell">Zero-calibration Walsh-Hadamard 2-bit progressive bit-planes + GPU-native zero-copy CUDA Graph engine &amp; <a href="public/research/YogoHBP_Paper.pdf" target="_blank" rel="noopener">technical paper (PDF)</a></span>
+                    <span class="sub-cell">Zero-calibration Walsh-Hadamard 2-bit bit-planes &amp; E<sub>8</sub> backend inside <code>llama.cpp</code></span>
                   </td>
                   <td class="mono">CUDA C++ / AVX2<br />llama.cpp fork</td>
-                  <td class="mono"><b>144.5 t/s</b> OLMoE · <b>17.8 t/s</b> 95B<br /><b>6.91×</b> 320B · −47.2% MoE size</td>
+                  <td class="mono"><b>144.5 t/s</b> OLMoE · <b>23.4 t/s</b> 95B E8<br /><b>6.91&times;</b> 320B · 8.78 Wiki PPL</td>
                   <td><span class="status status-live">MIT</span></td>
                 </tr>
                 <tr>
@@ -395,7 +428,8 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
       </div>
       <div class="footer-links">
         <a href="#security">AI security</a>
-        <a href="#research">YogoHBP research</a>
+        <a href="training/index.html">Training</a>
+        <a href="#research">Research</a>
         <a href="#book">Book</a>
         <a href="#repos">Repositories</a>
         <a href="https://github.com/YogoLabsAI" target="_blank" rel="noopener">GitHub</a>

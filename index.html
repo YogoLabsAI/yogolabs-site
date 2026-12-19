@@ -219,33 +219,118 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
           <div class="sec-head">
             <h2>Running 95B 512-expert MoE models at 39–90 tok/s on consumer dual GPUs.</h2>
             <p>
-              <strong>YogoLattice E8-16bit</strong> and our standalone pure-CUDA <strong>YogoEngine</strong> push frontier-scale
-              Mixture-of-Experts models onto modest consumer hardware (<code>RTX 3080 Ti 12 GB + RTX 3060 12 GB</code>).
-              Building on Hadamard-rotated E<sub>8</sub> lattice theory (<em>QuIP#</em>, ICML 2024) and <em>QuaRot</em>, we combine
-              zero-calibration <code>2.063 bpw</code> 8D lattice compression, <strong>92%-peak PCIe 4.0 GPU-direct streaming</strong>,
-              3 single-GPU WDDM CUDA Graphs, and a <strong>40-&mu;s zero-recompute VRAM SSM rollback ring</strong>—taking
-              <code>NemoChonk-Nano-95B-A7B</code> (all 512 experts alive) from <strong>3.11 tok/s</strong> CPU offload to
-              <strong>39.06 tok/s</strong> sustained decode (<strong>12.56&times;</strong>) and <strong>90.6 tok/s</strong> batched prefill with <strong>128K context</strong>.
-              <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="text-link">Read the technical paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
+              Our open-source inference stack—<strong>YogoLattice E8-16bit</strong>, standalone pure-CUDA <strong>YogoEngine</strong>,
+              and <strong>YogoBatch-E8 / YogoSpec-Ring</strong>—breaks the 24&nbsp;GB consumer VRAM wall on
+              <code>NemoChonk-Nano-95B-A7B</code> (512/512 experts alive, <code>RTX 3080 Ti + RTX 3060</code>).
+              Building on Hadamard-rotated E<sub>8</sub> lattice foundations (<em>QuIP#</em>, ICML 2024; <em>QuaRot</em>),
+              all code, benchmarks, and falsified experiments are open-source and reproducible.
             </p>
+            <div class="hero-cta" style="margin-top:20px;">
+              <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="btn btn-primary">Read technical paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
+              <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener" class="btn btn-ghost">YogoEngine on GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+            </div>
           </div>
 
-          <dl class="rows reveal">
-            <div>
-              <dt>YogoLattice E8-16bit</dt>
-              <dd>Packs 8 FWHT-rotated weights into 16 bits (<code>2.063 bpw</code>) decoded branchlessly via a 4&nbsp;KB <code>__shared__</code>-memory LUT with bit-63 precomputed parity. Shrinks <code>NemoChonk-Nano-95B</code> MoE storage <strong>&minus;56.5%</strong> (49.72 &rarr; 21.66&nbsp;GiB) in 6&nbsp;min with zero calibration data while beating 2.50&nbsp;bpw scalar quality (<strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL). Spilled experts stream directly over PCIe&nbsp;4.0&nbsp;x16 at <strong>23.0&nbsp;GB/s</strong> (92% of physical peak).</dd>
-            </div>
-            <div>
-              <dt>Standalone YogoEngine</dt>
-              <dd>Pure-CUDA dual-GPU engine with zero <code>llama.cpp</code> runtime dependency: 3 single-GPU WDDM CUDA Graphs (<code>0</code> slow PCIe&nbsp;3.0 spill on GPU1), dual-stream Shortcut MoE concurrency, <strong>10&times;</strong> linearity-reduced iFWHT super-kernels, native <code>128&times;64</code> GDP-SSM state (31.5&nbsp;MB total), <strong>128K context</strong>, and 2&nbsp;ms prefix state caching (TTFT 6.31&nbsp;s &rarr; <strong>0.48&nbsp;s</strong>). Hits <strong>39.06&nbsp;tok/s</strong> lossless decode (<strong>12.56&times;</strong> vs. CPU offload, <strong>3.98&times;</strong> vs. dual-GPU MXFP4).</dd>
-            </div>
-            <div>
-              <dt>YogoBatch-E8 &amp; SSM Ring</dt>
-              <dd>Unique-expert-grouped batched E<sub>8</sub> GEMM fetches and decodes each shared expert once per batch, scaling to <strong>79.5&nbsp;tok/s</strong> verification (8/8 bit-exact) and <strong>80.3–90.6&nbsp;tok/s</strong> prefill at <code>B=16</code>. Paired with an inline 8-slot VRAM GDP-SSM state ring (<strong>40-&mu;s zero-recompute rollback</strong>), verified <strong>320/320 (100.0%)</strong> bit-exact against <code>B=1</code> decode.</dd>
-            </div>
+          <div class="tiers reveal" style="margin-top:32px;">
+            <article class="tier">
+              <p class="tier-index">01/ <span>−56.5% MoE size</span></p>
+              <h3>YogoLattice E8-16bit</h3>
+              <p class="tier-desc">Zero-calibration 8D E<sub>8</sub> lattice compression with branchless shared-memory GPU decoding and PCIe 4.0 streaming.</p>
+              <ul>
+                <li><strong>2.063 bpw</strong>: shrinks 95B MoE from 49.72 &rarr; <strong>21.66 GiB</strong> in 6 min</li>
+                <li><strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL (beats 2.50 bpw scalar)</li>
+                <li>4&nbsp;KB <code>__shared__</code> LUT with bit-63 precomputed parity</li>
+                <li><strong>23.0 GB/s</strong> PCIe 4.0 x16 GPU-direct stream (92% peak)</li>
+              </ul>
+            </article>
+
+            <article class="tier tier-featured">
+              <p class="tier-index">02/ <span>12.56&times; decode</span></p>
+              <h3>Standalone YogoEngine</h3>
+              <p class="tier-desc">Pure-CUDA dual-GPU inference engine with zero <code>llama.cpp</code> runtime dependency and full OpenAI tools API.</p>
+              <ul>
+                <li><strong>39.06 tok/s</strong> sustained lossless decode on 95B (all 512 exps)</li>
+                <li>3 single-GPU WDDM CUDA Graphs (<strong>0</strong> slow PCIe 3.0 on GPU1)</li>
+                <li>Dual-stream Shortcut MoE overlap &amp; <strong>10&times;</strong> fewer iFWHTs</li>
+                <li><strong>128K context</strong> + 2&nbsp;ms SSM prefix cache (TTFT <strong>0.48s</strong>)</li>
+              </ul>
+            </article>
+
+            <article class="tier">
+              <p class="tier-index">03/ <span>320/320 exact</span></p>
+              <h3>YogoBatch-E8 &amp; SSM Ring</h3>
+              <p class="tier-desc">Unique-expert-grouped batched E<sub>8</sub> GEMM paired with zero-recompute linear-attention speculative rollback.</p>
+              <ul>
+                <li><strong>79.5 tok/s</strong> batched verification &amp; <strong>90.6 tok/s</strong> prefill (<code>B=16</code>)</li>
+                <li>Fetches &amp; decodes each shared expert once per batch</li>
+                <li>Inline 8-slot VRAM GDP-SSM ring: <strong>40-&mu;s</strong> rollback</li>
+                <li>Verified <strong>320/320 (100.0%)</strong> bit-exact vs. <code>B=1</code> decode</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="table-wrap reveal" style="margin-top:32px;">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>System / Breakthrough</th>
+                  <th>MoE Format</th>
+                  <th>Throughput (95B)</th>
+                  <th>Speedup</th>
+                  <th>Quality / Artifact</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Stock <code>llama.cpp</code> CPU MoE offload</td>
+                  <td class="mono">MXFP4 (49.7 GiB)</td>
+                  <td class="mono">3.11 tok/s</td>
+                  <td class="mono">1.00&times;</td>
+                  <td>Baseline (7.07 / 2.82 PPL)</td>
+                </tr>
+                <tr>
+                  <td>Stock <code>llama.cpp</code> Dual-GPU split</td>
+                  <td class="mono">MXFP4 (49.7 GiB)</td>
+                  <td class="mono">9.80 tok/s</td>
+                  <td class="mono">3.15&times;</td>
+                  <td>Baseline (7.07 / 2.82 PPL)</td>
+                </tr>
+                <tr>
+                  <td><strong>YogoHBP v5</strong> (<code>llama_yogo</code>)</td>
+                  <td class="mono">2.50 bpw (26.3 GiB)</td>
+                  <td class="mono">17.78 tok/s</td>
+                  <td class="mono">5.72&times;</td>
+                  <td>8.80 / 3.36 PPL · 6.91&times; on 320B</td>
+                </tr>
+                <tr>
+                  <td><strong>YogoLattice E8</strong> + PCIe 4.0 (<code>llama_yogo</code>)</td>
+                  <td class="mono">2.06 bpw (21.7 GiB)</td>
+                  <td class="mono">23.36 tok/s</td>
+                  <td class="mono">7.51&times;</td>
+                  <td><strong>8.78 / 3.31 PPL</strong> · 23.0 GB/s PCIe</td>
+                </tr>
+                <tr>
+                  <td><strong><a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">YogoEngine</a></strong> (Pure CUDA + 3 Graphs)</td>
+                  <td class="mono">2.06 bpw (21.7 GiB)</td>
+                  <td class="mono"><b>39.06 tok/s</b></td>
+                  <td class="mono"><b>12.56&times;</b></td>
+                  <td>Lossless E8 · 128K ctx · <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">Paper</a></td>
+                </tr>
+                <tr>
+                  <td><strong>YogoBatch-E8 + YogoSpec-Ring</strong> (<code>B=16</code>)</td>
+                  <td class="mono">Grouped E8 + Ring</td>
+                  <td class="mono"><b>79.5–90.6 tok/s</b></td>
+                  <td class="mono"><b>25–29&times;</b></td>
+                  <td>8/8 &amp; 320/320 bit-exact · <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">Repo</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <dl class="rows reveal" style="margin-top:24px;">
             <div>
               <dt>Empirical falsification</dt>
-              <dd>Alongside positive breakthroughs, the paper documents six cleanly falsified approaches: 1.58b scalar ternary (39.77 PPL), 304/512 cold-expert pruning on 512-expert MoEs (38.37 PPL), cross-expert residual SVD (183 PPL), 1.25&nbsp;bpw zero-calib VQ (1,826 PPL), <code>Q4_0</code> on GDP-SSM <code>QKV</code> + 262K LM heads (50.35&nbsp;tok/s but instruct degradation), and <code>__constant__</code> LUT warp serialization.</dd>
+              <dd>We also publish six cleanly falsified MoE compression dead ends: <strong>1.58b scalar ternary</strong> (39.77 PPL), <strong>304/512 cold-expert pruning</strong> on 512-expert MoEs (38.37 PPL), <strong>cross-expert SVD</strong> (183 PPL), <strong>1.25 bpw zero-calib VQ</strong> (1,826 PPL), <strong>Q4_0 on GDP-SSM QKV + 262K LM heads</strong> (50.35 tok/s but instruct loops), and <strong><code>__constant__</code> LUT warp serialization</strong> (73.1 vs. 122.4 tok/s).</dd>
             </div>
           </dl>
 
@@ -258,10 +343,10 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
                 </button>
                 <figcaption>
                   <div>
-                    <span class="plate-index">Fig. 1 · YogoLattice &amp; YogoEngine Paper</span>
+                    <span class="plate-index">Fig. 1 · Throughput &amp; Batch Scaling</span>
                     <strong>95B 512-expert decode progression (12.56&times;) &amp; YogoBatch-E8 scaling on 24 GB VRAM</strong>
                   </div>
-                  <p>Standalone pure-CUDA <code>YogoEngine</code> + <code>E8-16bit</code> reaches <strong>39.06 tok/s</strong> sustained decode (<strong>12.56&times;</strong> vs. CPU offload) and <strong>79.5–90.6 tok/s</strong> batched verification/prefill at <code>B=16</code> on RTX 3080 Ti + RTX 3060. <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
+                  <p>Measured on RTX 3080 Ti (12 GB) + RTX 3060 (12 GB) + 64 GB DDR4. <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
                 </figcaption>
               </figure>
               <figure class="plate plate-wide reveal">
@@ -273,7 +358,7 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
                     <span class="plate-index">Fig. 2 · Quality Pareto &amp; Falsification</span>
                     <strong>2.063 bpw E<sub>8</sub> quality preservation (&minus;56.5% size) &amp; empirical falsification map</strong>
                   </div>
-                  <p>At 95B scale, zero-calib <code>YogoLattice E8-16bit</code> holds <strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL (beating 2.50&nbsp;bpw scalar at 4.6&nbsp;GiB smaller size), while cleanly isolating the 2.06&nbsp;bpw floor against collapsed ternary, pruning, SVD, and VQ methods.</p>
+                  <p><code>YogoLattice E8-16bit</code> holds <strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL at 21.66&nbsp;GiB while isolating the exact 2.06&nbsp;bpw floor against collapsed alternatives.</p>
                 </figcaption>
               </figure>
             </div>

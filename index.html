@@ -217,13 +217,15 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
         <p class="label">Inference research</p>
         <div>
           <div class="sec-head">
-            <h2>Running 95B 512-expert MoE models at 39–90 tok/s on consumer dual GPUs.</h2>
+            <h2>Running 95B reasoning models at real-time speed on a consumer desktop.</h2>
             <p>
-              Our open-source inference stack—<strong>YogoLattice E8-16bit</strong>, standalone pure-CUDA <strong>YogoEngine</strong>,
-              and <strong>YogoBatch-E8 / YogoSpec-Ring</strong>—breaks the 24&nbsp;GB consumer VRAM wall on
-              <code>NemoChonk-Nano-95B-A7B</code> (512/512 experts alive, <code>RTX 3080 Ti + RTX 3060</code>).
-              Building on Hadamard-rotated E<sub>8</sub> lattice foundations (<em>QuIP#</em>, ICML 2024; <em>QuaRot</em>),
-              all code, benchmarks, and technical papers are open-source and reproducible.
+              <strong>The problem:</strong> Frontier 95B+ open-weight models normally require $10,000+ server GPUs or crawl at an unusable
+              <strong>3 tok/s</strong> when offloaded to desktop RAM.
+              <strong>What we solved:</strong> By combining 8-dimensional 2-bit compression (<strong>YogoLattice</strong>, building on
+              <em>QuIP#</em>) with a custom pure-CUDA runtime built from scratch (<strong>YogoEngine</strong>), we run a full
+              95-billion-parameter, 512-expert reasoning model at <strong>39 tok/s</strong> (and <strong>90.6 tok/s</strong> prompt reading)
+              with a <strong>128K context window</strong> on two modest consumer GPUs (<code>RTX 3080 Ti + RTX 3060</code>)—private, offline,
+              and <strong>12.6&times; faster</strong> than standard CPU offload.
             </p>
             <div class="hero-cta" style="margin-top:20px;">
               <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="btn btn-primary">Read technical paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
@@ -233,38 +235,38 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
 
           <div class="tiers reveal" style="margin-top:32px;">
             <article class="tier">
-              <p class="tier-index">01/ <span>−56.5% MoE size</span></p>
-              <h3>YogoLattice E8-16bit</h3>
-              <p class="tier-desc">Zero-calibration 8D E<sub>8</sub> lattice compression with branchless shared-memory GPU decoding and PCIe 4.0 streaming.</p>
+              <p class="tier-index">01/ <span>56.5% smaller</span></p>
+              <h3>2-Bit Geometry Compression</h3>
+              <p class="tier-desc">Shrinks massive Mixture-of-Experts models to fit on consumer GPUs without retraining or quality collapse.</p>
               <ul>
-                <li><strong>2.063 bpw</strong>: shrinks 95B MoE from 49.72 &rarr; <strong>21.66 GiB</strong> in 6 min</li>
-                <li><strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL (beats 2.50 bpw scalar)</li>
-                <li>4&nbsp;KB <code>__shared__</code> LUT with bit-63 precomputed parity</li>
-                <li><strong>23.0 GB/s</strong> PCIe 4.0 x16 GPU-direct stream (92% peak)</li>
+                <li>Cuts a 95B model's expert weights from <strong>49.7 GB &rarr; 21.7 GB</strong> in 6 minutes</li>
+                <li>Packs 8 weights together (<code>2.06 bits/weight</code>) instead of compressing one at a time</li>
+                <li>Keeps <strong>all 512 experts active</strong> while beating 2.5-bit scalar quality</li>
+                <li>Streams the small leftover weights directly over PCIe at <strong>92% of hardware speed</strong></li>
               </ul>
             </article>
 
             <article class="tier tier-featured">
-              <p class="tier-index">02/ <span>12.56&times; decode</span></p>
-              <h3>Standalone YogoEngine</h3>
-              <p class="tier-desc">Pure-CUDA dual-GPU inference engine with zero <code>llama.cpp</code> runtime dependency and full OpenAI tools API.</p>
+              <p class="tier-index">02/ <span>12.6&times; faster</span></p>
+              <h3>Custom Dual-GPU Engine</h3>
+              <p class="tier-desc">A standalone CUDA engine built from scratch—no generic framework overhead and zero CPU compute bottleneck.</p>
               <ul>
-                <li><strong>39.06 tok/s</strong> sustained lossless decode on 95B (all 512 exps)</li>
-                <li>3 single-GPU WDDM CUDA Graphs (<strong>0</strong> slow PCIe 3.0 on GPU1)</li>
-                <li>Dual-stream Shortcut MoE overlap &amp; <strong>10&times;</strong> fewer iFWHTs</li>
-                <li><strong>128K context</strong> + 2&nbsp;ms SSM prefix cache (TTFT <strong>0.48s</strong>)</li>
+                <li>Reaches <strong>39.1 tok/s</strong> live generation on a 95B model (vs. 3.1 tok/s standard offload)</li>
+                <li>Overlaps expert streaming and attention math simultaneously across both GPUs</li>
+                <li>Supports a full <strong>128K context window</strong> with instant <strong>0.48s</strong> follow-up turns</li>
+                <li>Includes an OpenAI-compatible API, native tool calling, and built-in chat UI</li>
               </ul>
             </article>
 
             <article class="tier">
-              <p class="tier-index">03/ <span>320/320 exact</span></p>
-              <h3>YogoBatch-E8 &amp; SSM Ring</h3>
-              <p class="tier-desc">Unique-expert-grouped batched E<sub>8</sub> GEMM paired with zero-recompute linear-attention speculative rollback.</p>
+              <p class="tier-index">03/ <span>3.3&times; faster reading</span></p>
+              <h3>Smart Expert Batching</h3>
+              <p class="tier-desc">Eliminates duplicate memory traffic when processing long prompts or verifying multiple tokens at once.</p>
               <ul>
-                <li><strong>79.5 tok/s</strong> batched verification &amp; <strong>90.6 tok/s</strong> prefill (<code>B=16</code>)</li>
-                <li>Fetches &amp; decodes each shared expert once per batch</li>
-                <li>Inline 8-slot VRAM GDP-SSM ring: <strong>40-&mu;s</strong> rollback</li>
-                <li>Verified <strong>320/320 (100.0%)</strong> bit-exact vs. <code>B=1</code> decode</li>
+                <li>Groups tokens that share the same experts so weights are fetched <strong>only once</strong></li>
+                <li>Triples prompt reading speed to <strong>90.6 tok/s</strong> (and <strong>79.5 tok/s</strong> batched verify)</li>
+                <li>Saves full model memory states in <strong>0.04 ms</strong> for exact, zero-recompute rollback</li>
+                <li>Verified <strong>100% bit-exact</strong> (320/320 tokens) against single-token decoding</li>
               </ul>
             </article>
           </div>

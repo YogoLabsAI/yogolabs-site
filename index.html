@@ -82,8 +82,8 @@ build\yogo-engine.exe GLM-5.3-Flash-IQ3_XXS-00001.gguf GLM-5.3-E8-16b.yogo \
   --vault-gb 10.6 --dyn-gb 2.60 --sieve --vram-e12 \
   --rdte-ram <span class="c-str">0.08</span> --serve <span class="c-str">8080</span>
 
-<span class="c-dim"># 0.00 GiB steady SSD · 11.9-15.2 tok/s zero-drop · 18.5-19.7 balanced</span>
-<span class="c-dim"># 0.89-2.55s PCIe Sieve · 2.2-2.5x vs static + better PPL on CODE &amp; WT2</span></code></pre>
+<span class="c-dim"># 0.00 GiB steady SSD · 10.9-15.2 tok/s zero-drop · 18.0-19.4 balanced</span>
+<span class="c-dim"># 0.96-2.62s PCIe Sieve · 2.2-2.5x vs static + lower PPL on CODE &amp; WT2</span></code></pre>
 
               <pre class="code-pane" data-pane="yogohbp"><code><span class="c-dim"># 1. Compress 95B 512-expert MoE to 2.063 bpw YogoLattice E8-16bit (0-calib)</span>
 yogo-hbp-convert.exe --e8 NemoChonk-Nano-95B-MXFP4.gguf ./nemochonk_e8
@@ -113,7 +113,7 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               Measured on silicon
             </div>
             <dl class="readout">
-              <div><dt>320B Balanced (post-sieve)</dt><dd>19.7 <small>tok/s</small></dd></div>
+              <div><dt>320B Balanced (post-sieve)</dt><dd>19.4 <small>tok/s</small></dd></div>
               <div><dt>320B Zero-Drop (0% drop)</dt><dd>15.2 <small>tok/s</small></dd></div>
               <div><dt>320B 16-Task Suite Mean</dt><dd>14.6 <small>tok/s</small></dd></div>
               <div><dt>Steady-State NVMe I/O</dt><dd>0.0 <small>MB/t</small></dd></div>
@@ -275,9 +275,9 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               <p class="tier-desc">Uses native prefill router activations to custom-place GPU VRAM experts per prompt with zero training.</p>
               <ul>
                 <li>Layer-normalized score: <code>0.55 H + 0.25 P + 0.20 pi</code> (full 288-expert softmax, <code>beta=20</code>)</li>
-                <li>Format-constrained 1-to-1 PCIe swaps (<code>E16&harr;E16</code>, <code>E12&harr;E12</code>) in <strong>0.89-2.55s</strong></li>
-                <li>Lifts routed VRAM call hits from <strong>20.1-20.3% &rarr; 49.3-61.7%</strong> on 320B <code>GLM-5.3</code></li>
-                <li>Cross-architecture check: reaches <strong>91.3% of weight-ranked reference</strong> on Softmax <code>OLMoE</code></li>
+                <li>Format-constrained 1-to-1 PCIe swaps (<code>E16&harr;E16</code>, <code>E12&harr;E12</code>) in <strong>0.96-2.62s</strong></li>
+                <li>Lifts routed VRAM call hits from <strong>20.1-20.3% &rarr; 49.3-61.8%</strong> on 320B <code>GLM-5.3</code></li>
+                <li>Cross-architecture check: reaches <strong>93.2% of weight-ranked reference</strong> on Softmax <code>OLMoE</code></li>
               </ul>
             </article>
 
@@ -294,13 +294,13 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
             </article>
 
             <article class="tier">
-              <p class="tier-index">03/ <span>15.2 zero-drop · 19.7 balanced</span></p>
+              <p class="tier-index">03/ <span>15.2 zero-drop · 19.4 balanced</span></p>
               <h3>Controlled Speed &amp; Scope</h3>
               <p class="tier-desc">Pairs 45 dense CUDA Graphs and spin-polling with fresh static controls and explicit loop audits.</p>
               <ul>
-                <li><strong>Zero-drop (<code>rdte=0.00</code>):</strong> <code>11.9-15.2 tok/s</code> post-sieve (<code>9.84</code> suite mean, <strong>6/6 Python exec()</strong>)</li>
-                <li><strong>Balanced (<code>rdte=0.08</code>):</strong> <code>18.5-19.7 tok/s</code> post-sieve (<code>14.55</code> suite mean, <strong>4/4 loop-free</strong>)</li>
-                <li><strong>Fast (<code>rdte=0.10</code>):</strong> <code>21.2-22.6 tok/s</code> post-sieve (2/4 essays looped past 250 tok)</li>
+                <li><strong>Zero-drop (<code>rdte=0.00</code>):</strong> <code>10.9-15.2 tok/s</code> post-sieve (<code>9.84</code> suite mean, <strong>6/6 Python exec()</strong>)</li>
+                <li><strong>Balanced (<code>rdte=0.08</code>):</strong> <code>18.0-19.4 tok/s</code> post-sieve (<code>14.55</code> suite mean, <strong>4/4 loop-free</strong>)</li>
+                <li><strong>Fast (<code>rdte=0.10</code>):</strong> <code>19.7-21.9 tok/s</code> post-sieve (2/4 prompts looped past 250 tok)</li>
                 <li>Server adaptive refresh re-sieves when an eligible window (&ge;16 tok) drops below <code>40%</code> VRAM hits</li>
               </ul>
             </article>
@@ -320,51 +320,51 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               <tbody>
                 <tr>
                   <td>Historical NVMe Reference</td>
-                  <td class="mono">ref / 2.51 tok/s</td>
-                  <td class="mono">ref / 2.51 tok/s</td>
+                  <td class="mono">n/a / 2.51 tok/s</td>
+                  <td class="mono">n/a / 2.51 tok/s</td>
                   <td class="mono">~20.0%</td>
                   <td>258.7 MB/tok SSD reads</td>
                 </tr>
                 <tr>
                   <td>Control: No-Sieve Static (<code>rdte=0.00</code>)</td>
-                  <td class="mono">18.33 / 6.01 tok/s</td>
-                  <td class="mono">13.33 / 6.11 tok/s</td>
+                  <td class="mono">18.41 / 5.92 tok/s</td>
+                  <td class="mono">13.62 / 6.04 tok/s</td>
                   <td class="mono">20.3% / 20.1%</td>
                   <td>Fresh unmodified startup preload</td>
                 </tr>
                 <tr>
                   <td>Control: No-Sieve Static (<code>rdte=0.08</code>)</td>
-                  <td class="mono">20.19 / 8.29 tok/s</td>
-                  <td class="mono">14.35 / 8.01 tok/s</td>
+                  <td class="mono">20.20 / 8.20 tok/s</td>
+                  <td class="mono">14.69 / 7.82 tok/s</td>
                   <td class="mono">20.3% / 20.1%</td>
                   <td>Fresh static control (CODE/WT2)</td>
                 </tr>
                 <tr>
                   <td><strong>Sieve Zero-Drop</strong> (<code>rdte=0.00</code>)</td>
-                  <td class="mono"><b>19.01 / 11.90 tok/s</b></td>
-                  <td class="mono"><b>13.36 / 15.20 tok/s</b></td>
-                  <td class="mono"><b>49.3% / 61.7%</b></td>
+                  <td class="mono"><b>18.47 / 10.89 tok/s</b></td>
+                  <td class="mono"><b>13.54 / 15.23 tok/s</b></td>
+                  <td class="mono"><b>49.3% / 61.5%</b></td>
                   <td><strong>6/6 Python exec()</strong> · 9.84 t/s mean · 4/4 clean</td>
                 </tr>
                 <tr>
                   <td>Ablation: Sieve Hard-Only (<code>0.08</code>)</td>
-                  <td class="mono">19.29 / 18.68 tok/s</td>
-                  <td class="mono">14.15 / 20.52 tok/s</td>
-                  <td class="mono">50.5% / 62.5%</td>
-                  <td>Soft distribution improves PPL on both</td>
+                  <td class="mono">19.47 / 18.88 tok/s</td>
+                  <td class="mono">14.20 / 20.80 tok/s</td>
+                  <td class="mono">50.6% / 62.6%</td>
+                  <td>Both outperform static on speed &amp; PPL</td>
                 </tr>
                 <tr>
                   <td><strong>Sieve Balanced</strong> (<code>rdte=0.08</code>)</td>
-                  <td class="mono"><b>19.27 / 18.48 tok/s</b></td>
-                  <td class="mono"><b>14.06 / 19.74 tok/s</b></td>
-                  <td class="mono"><b>49.8% / 61.5%</b></td>
+                  <td class="mono"><b>19.83 / 18.02 tok/s</b></td>
+                  <td class="mono"><b>14.08 / 19.38 tok/s</b></td>
+                  <td class="mono"><b>49.8% / 61.7%</b></td>
                   <td><strong>14.55 t/s mean</strong> (18.8 peak) · 4/4 loop-free</td>
                 </tr>
                 <tr>
                   <td>Sieve Fast (<code>rdte=0.10</code>)</td>
-                  <td class="mono">19.54 / <b>21.17 tok/s</b></td>
-                  <td class="mono">14.53 / <b>22.55 tok/s</b></td>
-                  <td class="mono">50.4% / 61.7%</td>
+                  <td class="mono">19.62 / <b>19.73 tok/s</b></td>
+                  <td class="mono">13.96 / <b>21.94 tok/s</b></td>
+                  <td class="mono">50.4% / 61.8%</td>
                   <td>15.56 t/s mean · 5/6 Math · 2/4 looped &gt;250t</td>
                 </tr>
               </tbody>
@@ -395,7 +395,7 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
                     <span class="plate-index">Fig. 2 · Controlled 320B Ablation &amp; Cross-Architecture Validation</span>
                     <strong>2.2-2.5&times; faster than fresh static baselines while lowering perplexity on both CODE and WT2</strong>
                   </div>
-                  <p>Raw sweep log archived in <code>benchmarks/results/glm5_ppl_sweep_clean.txt</code>. <a href="public/research/YogoSieve_HTRQ_320B_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
+                  <p>Raw sweep log archived in <code>benchmarks/results/glm5_ppl_sweep_syncfix.txt</code>. <a href="public/research/YogoSieve_HTRQ_320B_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
                 </figcaption>
               </figure>
               <figure class="plate plate-wide reveal">
@@ -546,7 +546,7 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
                     <span class="sub-cell">Standalone pure-CUDA + AVX2 runtime for 95B-320B MoEs, Zero-Training Prompt Sieve, 1.53/2.06 bpw HTRQ, OpenAI API, <a href="public/research/YogoSieve_HTRQ_320B_Paper.pdf" target="_blank" rel="noopener">320B paper (PDF)</a> &amp; <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">95B paper (PDF)</a></span>
                   </td>
                   <td class="mono">Pure CUDA C++17<br />AVX2 / Zero ggml</td>
-                  <td class="mono"><b>19.7 t/s</b> 320B (<b>0 SSD</b>)<br /><b>15.2 t/s</b> zero-drop · <b>39.1 t/s</b> 95B</td>
+                  <td class="mono"><b>19.4 t/s</b> 320B (<b>0 SSD</b>)<br /><b>15.2 t/s</b> zero-drop · <b>39.1 t/s</b> 95B</td>
                   <td><span class="status status-live">MIT</span></td>
                 </tr>
                 <tr>

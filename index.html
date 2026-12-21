@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <header class="nav-wrap" id="navWrap">
@@ -64,14 +64,28 @@
           <div class="console-code">
             <div class="console-head">
               <div class="code-tabs" role="tablist" aria-label="Quick start">
-                <button class="code-tab active" data-tab="yogohbp" role="tab" aria-selected="true">YogoEngine E8-16bit</button>
+                <button class="code-tab active" data-tab="sieve320b" role="tab" aria-selected="true">320B Prompt Sieve</button>
+                <button class="code-tab" data-tab="yogohbp" role="tab" aria-selected="false">95B E8-16bit</button>
                 <button class="code-tab" data-tab="numpy" role="tab" aria-selected="false">Pure NumPy (Book)</button>
               </div>
               <button class="copy-btn" id="copyCodeBtn" type="button">Copy</button>
             </div>
 
             <div class="code-body">
-              <pre class="code-pane active" data-pane="yogohbp"><code><span class="c-dim"># 1. Compress 95B 512-expert MoE to 2.063 bpw YogoLattice E8-16bit (0-calib)</span>
+              <pre class="code-pane active" data-pane="sieve320b"><code><span class="c-dim"># 1. Pack 320B GLM-5.3-Flash (12,096 experts) to 1.53125 bpw E8-12b v2</span>
+build\pack_htrq_e12.exe --from-gguf-trunk \
+  GLM-5.3-Flash-IQ3_XXS-00001.gguf GLM-5.3-E8-12b.e12
+
+<span class="c-dim"># 2. Launch 320B Zero-NVMe Chat UI + OpenAI API (65.87 GiB in Mem)</span>
+build\yogo-engine.exe GLM-5.3-Flash-IQ3_XXS-00001.gguf GLM-5.3-E8-16b.yogo \
+  --cold-e12 GLM-5.3-E8-12b.e12 --ram-gb 46 \
+  --vault-gb 10.6 --dyn-gb 2.60 --sieve --vram-e12 \
+  --rdte-ram <span class="c-str">0.08</span> --serve <span class="c-str">8080</span>
+
+<span class="c-dim"># 0.00 GiB steady SSD · 11.9-15.2 tok/s zero-drop · 18.5-19.7 balanced</span>
+<span class="c-dim"># 0.89-2.55s PCIe Sieve · 2.2-2.5x vs static + better PPL on CODE &amp; WT2</span></code></pre>
+
+              <pre class="code-pane" data-pane="yogohbp"><code><span class="c-dim"># 1. Compress 95B 512-expert MoE to 2.063 bpw YogoLattice E8-16bit (0-calib)</span>
 yogo-hbp-convert.exe --e8 NemoChonk-Nano-95B-MXFP4.gguf ./nemochonk_e8
 
 <span class="c-dim"># 2. Launch standalone pure-CUDA YogoEngine (3 CUDA Graphs, 128K ctx, OpenAI API)</span>
@@ -99,13 +113,13 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               Measured on silicon
             </div>
             <dl class="readout">
-              <div><dt>NemoChonk-Nano 95B</dt><dd>39.1 <small>tok/s</small></dd></div>
-              <div><dt>YogoBatch-E8 (B=16)</dt><dd>90.6 <small>tok/s</small></dd></div>
-              <div><dt>PCIe 4.0 E8 stream</dt><dd>23.0 <small>GB/s</small></dd></div>
-              <div><dt>MoE weight reduction</dt><dd>−56.5<small>%</small></dd></div>
-              <div><dt>SSM ring parity</dt><dd>320/320</dd></div>
+              <div><dt>320B Balanced (post-sieve)</dt><dd>19.7 <small>tok/s</small></dd></div>
+              <div><dt>320B Zero-Drop (0% drop)</dt><dd>15.2 <small>tok/s</small></dd></div>
+              <div><dt>320B 16-Task Suite Mean</dt><dd>14.6 <small>tok/s</small></dd></div>
+              <div><dt>Steady-State NVMe I/O</dt><dd>0.0 <small>MB/t</small></dd></div>
+              <div><dt>NemoChonk 95B Decode</dt><dd>39.1 <small>tok/s</small></dd></div>
             </dl>
-            <p class="readout-foot">Standalone YogoEngine + YogoLattice E8-16bit on RTX 3080 Ti + RTX 3060 (24 GB VRAM, 128K ctx).</p>
+            <p class="readout-foot">Standalone YogoEngine on RTX 3080 Ti + RTX 3060 (24 GB VRAM) + Ryzen 7 5800X + 64 GB DDR4.</p>
           </aside>
         </div>
       </div>
@@ -211,62 +225,83 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
       </div>
     </section>
 
-    <!-- YogoLattice & YogoEngine Research -->
+    <!-- Inference Research -->
     <section id="research" class="section">
       <div class="container split">
         <p class="label">Inference research</p>
         <div>
+          <!-- Flagship Breakthrough 01: 320B Predictive Prompt Sieve + HTRQ -->
           <div class="sec-head">
-            <h2>Running 95B reasoning models at real-time speed on a consumer desktop.</h2>
+            <p class="label" style="color:var(--sapphire); margin-bottom:10px;">Breakthrough 01 / Latest Flagship Research</p>
+            <h2>Running 320B frontier MoE models on a consumer desktop with zero steady-state SSD streaming.</h2>
             <p>
-              <strong>The problem:</strong> Frontier 95B+ open-weight models normally require $10,000+ server GPUs or crawl at an unusable
-              <strong>3 tok/s</strong> when offloaded to desktop RAM.
-              <strong>What we solved:</strong> By combining 8-dimensional 2-bit compression (<strong>YogoLattice</strong>, building on
-              <em>QuIP#</em>) with a custom pure-CUDA runtime built from scratch (<strong>YogoEngine</strong>), we run a full
-              95-billion-parameter, 512-expert reasoning model at <strong>39 tok/s</strong> (and <strong>90.6 tok/s</strong> prompt reading)
-              with a <strong>128K context window</strong> on two modest consumer GPUs (<code>RTX 3080 Ti + RTX 3060</code>). Private, offline,
-              and <strong>12.6&times; faster</strong> than standard CPU offload.
+              <strong>The problem:</strong> A 320-billion-parameter Mixture-of-Experts model (<code>GLM-5.3-Flash</code>, 12,096 experts)
+              takes over 130 GiB in standard 3-4 bit formats. On a consumer PC (24 GiB VRAM + 64 GiB RAM), half the model spills onto the NVMe SSD
+              and stalls at <strong>2.51 tok/s</strong> (historical NVMe reference). Even after fitting all experts into memory, static index-order GPU placement only hits <strong>20.1-20.3%</strong>
+              of routed calls (<strong>6.0-6.1 tok/s</strong> zero-drop).
+              <strong>What we solved:</strong> A <strong>Zero-Training Predictive Prompt Sieve</strong> uses prefill router scores
+              (<code>0.55 H + 0.25 P + 0.20 pi</code>) to perform format-constrained 1-to-1 PCIe swaps in <strong>0.89 to 2.55 seconds</strong>,
+              paired with <strong>Two-Tier E8 Lattice Compression</strong> fitting all 12,096 experts in <strong>59.19 GiB</strong>
+              (<strong>65.87 GiB</strong> total weights, <code>0.00 GiB</code> NVMe during decode). In controlled placement sweeps, Prompt Sieving
+              boosts 320B speed <strong>2.2-2.5&times; over static placement</strong> while improving perplexity on both Code and WikiText-2.
             </p>
             <div class="hero-cta" style="margin-top:20px;">
-              <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="btn btn-primary">Read technical paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
-              <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener" class="btn btn-ghost">YogoEngine on GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+              <a href="research/prompt-sieve.html" class="btn btn-primary">Read full breakdown <span class="arrow" aria-hidden="true">→</span></a>
+              <a href="public/research/YogoSieve_HTRQ_320B_Paper.pdf" target="_blank" rel="noopener" class="btn btn-ghost">Technical paper (PDF) <span class="arrow" aria-hidden="true">↓</span></a>
+              <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener" class="btn btn-ghost">Code &amp; raw logs <span class="arrow" aria-hidden="true">↗</span></a>
             </div>
           </div>
 
+          <!-- Editorial Art Plate: Predictive Prompt Sieve -->
+          <div class="plates" style="margin-top:28px;">
+            <figure class="plate plate-wide reveal" style="background:var(--night); border-color:var(--night-line);">
+              <button type="button" class="plate-zoom" data-zoom="public/research/prompt_sieve_hero.jpg" aria-label="Enlarge editorial artwork of the Predictive Prompt Sieve">
+                <img src="public/research/prompt_sieve_hero.jpg" alt="Editorial scientific illustration of the Predictive Prompt Sieve: a faceted crystalline prism promoting active experts into GPU memory while keeping remaining experts organized in System RAM." loading="eager" style="background:var(--night);" />
+              </button>
+              <figcaption style="background:var(--night-2); color:var(--night-text); border-top:1px solid var(--night-line); padding:20px 24px;">
+                <div>
+                  <span class="plate-index" style="color:var(--sapphire-soft);">Visual Concept · Predictive Prompt Sieve</span>
+                  <strong style="color:#ffffff;">Promoting prompt-relevant experts into 24 GiB GPU VRAM over pure PCIe</strong>
+                </div>
+                <p style="color:var(--night-dim);">The Predictive Prompt Sieve uses router activity observed during prompt processing to predict which experts will be needed during generation. Frequently requested experts are promoted into GPU memory, while the remaining experts stay available in system RAM for parallel CPU execution.</p>
+              </figcaption>
+            </figure>
+          </div>
+
           <div class="tiers reveal" style="margin-top:32px;">
-            <article class="tier">
-              <p class="tier-index">01/ <span>56.5% smaller</span></p>
-              <h3>2-Bit Geometry Compression</h3>
-              <p class="tier-desc">Shrinks massive Mixture-of-Experts models to fit on consumer GPUs without retraining or quality collapse.</p>
-              <ul>
-                <li>Cuts a 95B model's expert weights from <strong>49.7 GB &rarr; 21.7 GB</strong> in 6 minutes</li>
-                <li>Packs 8 weights together (<code>2.06 bits/weight</code>) instead of compressing one at a time</li>
-                <li>Keeps <strong>all 512 experts active</strong> while beating 2.5-bit scalar quality</li>
-                <li>Streams the small leftover weights directly over PCIe at <strong>92% of hardware speed</strong></li>
-              </ul>
-            </article>
-
             <article class="tier tier-featured">
-              <p class="tier-index">02/ <span>12.6&times; faster</span></p>
-              <h3>Custom Dual-GPU Engine</h3>
-              <p class="tier-desc">A standalone CUDA engine built from scratch, with no generic framework overhead and zero CPU compute bottleneck.</p>
+              <p class="tier-index">01/ <span>2.2-2.5&times; faster &amp; lower PPL</span></p>
+              <h3>Predictive Prompt Sieve</h3>
+              <p class="tier-desc">Uses native prefill router activations to custom-place GPU VRAM experts per prompt with zero training.</p>
               <ul>
-                <li>Reaches <strong>39.1 tok/s</strong> live generation on a 95B model (vs. 3.1 tok/s standard offload)</li>
-                <li>Overlaps expert streaming and attention math simultaneously across both GPUs</li>
-                <li>Supports a full <strong>128K context window</strong> with instant <strong>0.48s</strong> follow-up turns</li>
-                <li>Includes an OpenAI-compatible API, native tool calling, and built-in chat UI</li>
+                <li>Layer-normalized score: <code>0.55 H + 0.25 P + 0.20 pi</code> (full 288-expert softmax, <code>beta=20</code>)</li>
+                <li>Format-constrained 1-to-1 PCIe swaps (<code>E16&harr;E16</code>, <code>E12&harr;E12</code>) in <strong>0.89-2.55s</strong></li>
+                <li>Lifts routed VRAM call hits from <strong>20.1-20.3% &rarr; 49.3-61.7%</strong> on 320B <code>GLM-5.3</code></li>
+                <li>Cross-architecture check: reaches <strong>91.3% of weight-ranked reference</strong> on Softmax <code>OLMoE</code></li>
               </ul>
             </article>
 
             <article class="tier">
-              <p class="tier-index">03/ <span>3.3&times; faster reading</span></p>
-              <h3>Smart Expert Batching</h3>
-              <p class="tier-desc">Eliminates duplicate memory traffic when processing long prompts or verifying multiple tokens at once.</p>
+              <p class="tier-index">02/ <span>59.19 GiB experts · 0 SSD</span></p>
+              <h3>2-Tier E8 Lattice (HTRQ)</h3>
+              <p class="tier-desc">Fits all 12,096 experts of a 320B model in 24 GiB VRAM + 46 GiB RAM via mixed-bit E8 packing.</p>
               <ul>
-                <li>Groups tokens that share the same experts so weights are fetched <strong>only once</strong></li>
-                <li>Triples prompt reading speed to <strong>90.6 tok/s</strong> (and <strong>79.5 tok/s</strong> batched verify)</li>
-                <li>Saves full model memory states in <strong>0.04 ms</strong> for exact, zero-recompute rollback</li>
-                <li>Verified <strong>100% bit-exact</strong> (320/320 tokens) against single-token decoding</li>
+                <li>VRAM holds <code>2,445</code> experts (<code>13.19 GiB</code>); RAM holds <code>9,651</code> (<code>1,737 E16 + 7,914 E12</code>)</li>
+                <li>Simulated <code>OLMoE</code> ablation: unbiased scale cuts 1.53-bpw Code PPL <strong>20.7&times;</strong> vs. L2 scale</li>
+                <li>Direct-from-GGUF packer uses clamped scale (<code>1.40&times;s_ls</code>) + <code>0.86</code> runtime multiplier</li>
+                <li><code>32 KiB</code> E8-12b codebook sized for CPU L1D cache during parallel AVX2 execution</li>
+              </ul>
+            </article>
+
+            <article class="tier">
+              <p class="tier-index">03/ <span>15.2 zero-drop · 19.7 balanced</span></p>
+              <h3>Controlled Speed &amp; Scope</h3>
+              <p class="tier-desc">Pairs 45 dense CUDA Graphs and spin-polling with fresh static controls and explicit loop audits.</p>
+              <ul>
+                <li><strong>Zero-drop (<code>rdte=0.00</code>):</strong> <code>11.9-15.2 tok/s</code> post-sieve (<code>9.84</code> suite mean, <strong>6/6 Python exec()</strong>)</li>
+                <li><strong>Balanced (<code>rdte=0.08</code>):</strong> <code>18.5-19.7 tok/s</code> post-sieve (<code>14.55</code> suite mean, <strong>4/4 loop-free</strong>)</li>
+                <li><strong>Fast (<code>rdte=0.10</code>):</strong> <code>21.2-22.6 tok/s</code> post-sieve (2/4 essays looped past 250 tok)</li>
+                <li>Server adaptive refresh re-sieves when an eligible window (&ge;16 tok) drops below <code>40%</code> VRAM hits</li>
               </ul>
             </article>
           </div>
@@ -275,87 +310,206 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
             <table class="spec-table">
               <thead>
                 <tr>
-                  <th>System / Breakthrough</th>
-                  <th>MoE Format</th>
-                  <th>Throughput (95B)</th>
-                  <th>Speedup</th>
-                  <th>Quality / Artifact</th>
+                  <th>320B Mode (<code>0.0 MB/tok</code> steady SSD)</th>
+                  <th>CODE PPL / Post-Sieve</th>
+                  <th>WT2 PPL / Post-Sieve</th>
+                  <th>VRAM Call Hit</th>
+                  <th>16-Task Autoregressive Suite</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>Stock <code>llama.cpp</code> CPU MoE offload</td>
-                  <td class="mono">MXFP4 (49.7 GiB)</td>
-                  <td class="mono">3.11 tok/s</td>
-                  <td class="mono">1.00&times;</td>
-                  <td>Baseline (7.07 / 2.82 PPL)</td>
+                  <td>Historical NVMe Reference</td>
+                  <td class="mono">ref / 2.51 tok/s</td>
+                  <td class="mono">ref / 2.51 tok/s</td>
+                  <td class="mono">~20.0%</td>
+                  <td>258.7 MB/tok SSD reads</td>
                 </tr>
                 <tr>
-                  <td>Stock <code>llama.cpp</code> Dual-GPU split</td>
-                  <td class="mono">MXFP4 (49.7 GiB)</td>
-                  <td class="mono">9.80 tok/s</td>
-                  <td class="mono">3.15&times;</td>
-                  <td>Baseline (7.07 / 2.82 PPL)</td>
+                  <td>Control: No-Sieve Static (<code>rdte=0.00</code>)</td>
+                  <td class="mono">18.33 / 6.01 tok/s</td>
+                  <td class="mono">13.33 / 6.11 tok/s</td>
+                  <td class="mono">20.3% / 20.1%</td>
+                  <td>Fresh unmodified startup preload</td>
                 </tr>
                 <tr>
-                  <td><strong>YogoHBP v5</strong> (<code>llama_yogo</code>)</td>
-                  <td class="mono">2.50 bpw (26.3 GiB)</td>
-                  <td class="mono">17.78 tok/s</td>
-                  <td class="mono">5.72&times;</td>
-                  <td>8.80 / 3.36 PPL · 6.91&times; on 320B</td>
+                  <td>Control: No-Sieve Static (<code>rdte=0.08</code>)</td>
+                  <td class="mono">20.19 / 8.29 tok/s</td>
+                  <td class="mono">14.35 / 8.01 tok/s</td>
+                  <td class="mono">20.3% / 20.1%</td>
+                  <td>Fresh static control (CODE/WT2)</td>
                 </tr>
                 <tr>
-                  <td><strong>YogoLattice E8</strong> + PCIe 4.0 (<code>llama_yogo</code>)</td>
-                  <td class="mono">2.06 bpw (21.7 GiB)</td>
-                  <td class="mono">23.36 tok/s</td>
-                  <td class="mono">7.51&times;</td>
-                  <td><strong>8.78 / 3.31 PPL</strong> · 23.0 GB/s PCIe</td>
+                  <td><strong>Sieve Zero-Drop</strong> (<code>rdte=0.00</code>)</td>
+                  <td class="mono"><b>19.01 / 11.90 tok/s</b></td>
+                  <td class="mono"><b>13.36 / 15.20 tok/s</b></td>
+                  <td class="mono"><b>49.3% / 61.7%</b></td>
+                  <td><strong>6/6 Python exec()</strong> · 9.84 t/s mean · 4/4 clean</td>
                 </tr>
                 <tr>
-                  <td><strong><a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">YogoEngine</a></strong> (Pure CUDA + 3 Graphs)</td>
-                  <td class="mono">2.06 bpw (21.7 GiB)</td>
-                  <td class="mono"><b>39.06 tok/s</b></td>
-                  <td class="mono"><b>12.56&times;</b></td>
-                  <td>Lossless E8 · 128K ctx · <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">Paper</a></td>
+                  <td>Ablation: Sieve Hard-Only (<code>0.08</code>)</td>
+                  <td class="mono">19.29 / 18.68 tok/s</td>
+                  <td class="mono">14.15 / 20.52 tok/s</td>
+                  <td class="mono">50.5% / 62.5%</td>
+                  <td>Soft distribution improves PPL on both</td>
                 </tr>
                 <tr>
-                  <td><strong>YogoBatch-E8 + YogoSpec-Ring</strong> (<code>B=16</code>)</td>
-                  <td class="mono">Grouped E8 + Ring</td>
-                  <td class="mono"><b>79.5–90.6 tok/s</b></td>
-                  <td class="mono"><b>25–29&times;</b></td>
-                  <td>8/8 &amp; 320/320 bit-exact · <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">Repo</a></td>
+                  <td><strong>Sieve Balanced</strong> (<code>rdte=0.08</code>)</td>
+                  <td class="mono"><b>19.27 / 18.48 tok/s</b></td>
+                  <td class="mono"><b>14.06 / 19.74 tok/s</b></td>
+                  <td class="mono"><b>49.8% / 61.5%</b></td>
+                  <td><strong>14.55 t/s mean</strong> (18.8 peak) · 4/4 loop-free</td>
+                </tr>
+                <tr>
+                  <td>Sieve Fast (<code>rdte=0.10</code>)</td>
+                  <td class="mono">19.54 / <b>21.17 tok/s</b></td>
+                  <td class="mono">14.53 / <b>22.55 tok/s</b></td>
+                  <td class="mono">50.4% / 61.7%</td>
+                  <td>15.56 t/s mean · 5/6 Math · 2/4 looped &gt;250t</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <div class="figures">
-            <p class="label label-inline">Figures <span>Select one to view at full resolution</span></p>
+            <p class="label label-inline">320B Research Figures <span>Select any figure to inspect at full 300-DPI resolution</span></p>
             <div class="plates">
               <figure class="plate plate-wide reveal">
-                <button type="button" class="plate-zoom" data-zoom="public/research/fig1_yogolattice_speed.png" aria-label="Enlarge figure 1: YogoLattice E8-16bit and YogoEngine throughput progression and B=1..16 scaling">
-                  <img src="public/research/fig1_yogolattice_speed.png" alt="Two-panel chart showing NemoChonk-Nano-95B decode scaling from 3.11 to 39.06 tok/s and YogoBatch-E8 scaling from 23.9 to 80.3 tok/s across B=1..16 on consumer dual GPUs." loading="lazy" />
+                <button type="button" class="plate-zoom" data-zoom="public/research/fig1_prompt_sieve_architecture.png" aria-label="Enlarge three-stage architecture diagram of the Predictive Prompt Sieve and Parallel GPU/CPU Runtime">
+                  <img src="public/research/fig1_prompt_sieve_architecture.png" alt="Three-stage architecture diagram showing Prefill Router Scoring, Format-Constrained 1-to-1 PCIe Swaps, and Parallel GPU VRAM + CPU RAM execution branches merging into layer output." loading="lazy" />
                 </button>
                 <figcaption>
                   <div>
-                    <span class="plate-index">Fig. 1 · Throughput &amp; Batch Scaling</span>
-                    <strong>95B 512-expert decode progression (12.56&times;) &amp; YogoBatch-E8 scaling on 24 GB VRAM</strong>
+                    <span class="plate-index">Fig. 1 · 3-Stage Runtime Architecture</span>
+                    <strong>Prefill Scoring &rarr; Format-Constrained PCIe Sieve &rarr; Parallel GPU VRAM + CPU RAM Merge</strong>
                   </div>
-                  <p>Measured on RTX 3080 Ti (12 GB) + RTX 3060 (12 GB) + 64 GB DDR4. <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
+                  <p>Runtime memory layout (<code>59.19 GiB</code> experts + <code>6.68 GiB</code> dense, <code>0.00 GiB</code> steady-state NVMe). <a href="research/prompt-sieve.html" class="text-link">Read explainer <span class="arrow" aria-hidden="true">→</span></a></p>
                 </figcaption>
               </figure>
               <figure class="plate plate-wide reveal">
-                <button type="button" class="plate-zoom" data-zoom="public/research/fig2_yogolattice_quality_memory.png" aria-label="Enlarge figure 2: YogoLattice E8-16bit memory compression and perplexity preservation">
-                  <img src="public/research/fig2_yogolattice_quality_memory.png" alt="Two-panel chart comparing MXFP4, YogoHBP 2.50b, and YogoLattice E8 2.06b MoE footprint and WikiText-2 / Code perplexity on NemoChonk-Nano-95B." loading="lazy" />
+                <button type="button" class="plate-zoom" data-zoom="public/research/fig2_glm5_320b_pareto_sieve.png" aria-label="Enlarge figure 2: Uncontaminated 320B sweep and cross-architecture OLMoE vs GLM-5.3 validation">
+                  <img src="public/research/fig2_glm5_320b_pareto_sieve.png" alt="Two-panel chart showing uncontaminated 320B GLM-5.3-Flash No-Sieve vs Sieve throughput on CODE and WikiText-2, and cross-architecture Prompt Sieve call hit rates on OLMoE-1B-7B vs GLM-5.3-Flash." loading="lazy" />
                 </button>
                 <figcaption>
                   <div>
-                    <span class="plate-index">Fig. 2 · Memory &amp; Quality Preservation</span>
-                    <strong>−56.5% MoE footprint (49.72 &rarr; 21.66 GiB) while beating 2.50 bpw scalar perplexity</strong>
+                    <span class="plate-index">Fig. 2 · Controlled 320B Ablation &amp; Cross-Architecture Validation</span>
+                    <strong>2.2-2.5&times; faster than fresh static baselines while lowering perplexity on both CODE and WT2</strong>
                   </div>
-                  <p>Zero-calibration <code>YogoLattice E8-16bit</code> fits 75–80% of a 95B 512-expert model into 24&nbsp;GB consumer VRAM while holding <strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL.</p>
+                  <p>Raw sweep log archived in <code>benchmarks/results/glm5_ppl_sweep_clean.txt</code>. <a href="public/research/YogoSieve_HTRQ_320B_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
                 </figcaption>
               </figure>
+              <figure class="plate plate-wide reveal">
+                <button type="button" class="plate-zoom" data-zoom="public/research/fig3_unbiased_e12_and_stability_knee.png" aria-label="Enlarge figure 3: Simulated OLMoE 1.53-bpw scale ablation and 320B RDTE throughput vs loop audit">
+                  <img src="public/research/fig3_unbiased_e12_and_stability_knee.png" alt="Two-panel chart showing simulated 1.53-bpw scaling ablation on OLMoE-1B-7B (20.7x lower PPL vs L2 scale) and 320B RDTE throughput versus 4-essay loop audit." loading="lazy" />
+                </button>
+                <figcaption>
+                  <div>
+                    <span class="plate-index">Fig. 3 · Lattice Scaling Ablation &amp; RDTE Tradeoff</span>
+                    <strong>Simulated <code>OLMoE</code> 1.53-bpw scale ablation &amp; 320B throughput vs. 420-token-cap loop audit</strong>
+                  </div>
+                  <p>Shows both post-sieve PPL-sweep speed and 16-task interactive suite mean alongside our 4-prompt repetition audit.</p>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <!-- Foundational Breakthrough 02: 95B YogoLattice + YogoEngine -->
+          <div style="margin-top:72px; padding-top:56px; border-top:1px solid var(--line);">
+            <div class="sec-head">
+              <p class="label" style="margin-bottom:10px;">Breakthrough 02 / Foundational Engine</p>
+              <h2>Running 95B reasoning models at 39 tok/s on a consumer desktop.</h2>
+              <p>
+                <strong>The foundation:</strong> Before scaling to 320B Zero-NVMe models, we built <strong>YogoLattice</strong> (zero-calibration
+                8-dimensional <code>2.06 bpw</code> E8 lattice compression, building on <em>QuIP#</em>) and our standalone pure-CUDA runtime
+                <strong>YogoEngine</strong> from scratch. On 95B <code>NemoChonk-Nano</code> (512 experts), it delivers <strong>39.1 tok/s</strong>
+                live decode (<strong>12.6&times; faster</strong> than CPU offload) and <strong>90.6 tok/s</strong> batched prompt reading with a
+                <strong>128K context window</strong> on 24 GB consumer VRAM.
+              </p>
+              <div class="hero-cta" style="margin-top:20px;">
+                <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="btn btn-primary">Read 95B paper (PDF) <span class="arrow" aria-hidden="true">→</span></a>
+                <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener" class="btn btn-ghost">YogoEngine on GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+
+            <div class="table-wrap reveal" style="margin-top:28px;">
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>System / Breakthrough (95B)</th>
+                    <th>MoE Format</th>
+                    <th>Throughput (95B)</th>
+                    <th>Speedup</th>
+                    <th>Quality / Artifact</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Stock <code>llama.cpp</code> CPU MoE offload</td>
+                    <td class="mono">MXFP4 (49.7 GiB)</td>
+                    <td class="mono">3.11 tok/s</td>
+                    <td class="mono">1.00&times;</td>
+                    <td>Baseline (7.07 / 2.82 PPL)</td>
+                  </tr>
+                  <tr>
+                    <td>Stock <code>llama.cpp</code> Dual-GPU split</td>
+                    <td class="mono">MXFP4 (49.7 GiB)</td>
+                    <td class="mono">9.80 tok/s</td>
+                    <td class="mono">3.15&times;</td>
+                    <td>Baseline (7.07 / 2.82 PPL)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>YogoLattice E8</strong> + PCIe 4.0 (<code>llama_yogo</code>)</td>
+                    <td class="mono">2.06 bpw (21.7 GiB)</td>
+                    <td class="mono">23.36 tok/s</td>
+                    <td class="mono">7.51&times;</td>
+                    <td><strong>8.78 / 3.31 PPL</strong> · 23.0 GB/s PCIe</td>
+                  </tr>
+                  <tr>
+                    <td><strong><a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">YogoEngine</a></strong> (Pure CUDA + 3 Graphs)</td>
+                    <td class="mono">2.06 bpw (21.7 GiB)</td>
+                    <td class="mono"><b>39.06 tok/s</b></td>
+                    <td class="mono"><b>12.56&times;</b></td>
+                    <td>Lossless E8 · 128K ctx · <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">Paper</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>YogoBatch-E8 + YogoSpec-Ring</strong> (<code>B=16</code>)</td>
+                    <td class="mono">Grouped E8 + Ring</td>
+                    <td class="mono"><b>79.5-90.6 tok/s</b></td>
+                    <td class="mono"><b>25-29&times;</b></td>
+                    <td>8/8 &amp; 320/320 bit-exact · <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">Repo</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="figures">
+              <p class="label label-inline">95B Foundational Figures <span>Select one to view at full resolution</span></p>
+              <div class="plates">
+                <figure class="plate plate-wide reveal">
+                  <button type="button" class="plate-zoom" data-zoom="public/research/fig1_yogolattice_speed.png" aria-label="Enlarge 95B figure 1: YogoLattice E8-16bit and YogoEngine throughput progression">
+                    <img src="public/research/fig1_yogolattice_speed.png" alt="Two-panel chart showing NemoChonk-Nano-95B decode scaling from 3.11 to 39.06 tok/s and YogoBatch-E8 scaling from 23.9 to 80.3 tok/s across B=1..16 on consumer dual GPUs." loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <div>
+                      <span class="plate-index">Fig. 1 · 95B Throughput &amp; Batch Scaling</span>
+                      <strong>95B 512-expert decode progression (12.56&times;) &amp; YogoBatch-E8 scaling on 24 GB VRAM</strong>
+                    </div>
+                    <p>Measured on RTX 3080 Ti (12 GB) + RTX 3060 (12 GB) + 64 GB DDR4. <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
+                  </figcaption>
+                </figure>
+                <figure class="plate plate-wide reveal">
+                  <button type="button" class="plate-zoom" data-zoom="public/research/fig2_yogolattice_quality_memory.png" aria-label="Enlarge 95B figure 2: YogoLattice E8-16bit memory compression and perplexity preservation">
+                    <img src="public/research/fig2_yogolattice_quality_memory.png" alt="Two-panel chart comparing MXFP4, YogoHBP 2.50b, and YogoLattice E8 2.06b MoE footprint and WikiText-2 / Code perplexity on NemoChonk-Nano-95B." loading="lazy" />
+                  </button>
+                  <figcaption>
+                    <div>
+                      <span class="plate-index">Fig. 2 · 95B Memory &amp; Quality Preservation</span>
+                      <strong>−56.5% MoE footprint (49.72 &rarr; 21.66 GiB) while beating 2.50 bpw scalar perplexity</strong>
+                    </div>
+                    <p>Zero-calibration <code>YogoLattice E8-16bit</code> fits 75-80% of a 95B 512-expert model into 24&nbsp;GB consumer VRAM while holding <strong>8.78</strong> WikiText-2 / <strong>3.31</strong> Code PPL.</p>
+                  </figcaption>
+                </figure>
+              </div>
             </div>
           </div>
         </div>
@@ -388,11 +542,11 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               <tbody>
                 <tr>
                   <td>
-                    <strong><a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">YogoEngine + YogoLattice E8</a></strong>
-                    <span class="sub-cell">Standalone pure-CUDA dual-GPU engine, 2.063 bpw E<sub>8</sub> MoE, 23 GB/s PCIe 4.0 streaming, 128K ctx, OpenAI tools API &amp; <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">technical paper (PDF)</a></span>
+                    <strong><a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">YogoEngine + Prompt Sieve + YogoLattice</a></strong>
+                    <span class="sub-cell">Standalone pure-CUDA + AVX2 runtime for 95B-320B MoEs, Zero-Training Prompt Sieve, 1.53/2.06 bpw HTRQ, OpenAI API, <a href="public/research/YogoSieve_HTRQ_320B_Paper.pdf" target="_blank" rel="noopener">320B paper (PDF)</a> &amp; <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">95B paper (PDF)</a></span>
                   </td>
-                  <td class="mono">Pure CUDA C++17<br />sm_86 / Zero ggml</td>
-                  <td class="mono"><b>39.1 t/s</b> 95B (12.6&times;) · <b>90.6 t/s</b> B=16<br /><b>&minus;56.5%</b> MoE · <b>320/320</b> SSM ring</td>
+                  <td class="mono">Pure CUDA C++17<br />AVX2 / Zero ggml</td>
+                  <td class="mono"><b>19.7 t/s</b> 320B (<b>0 SSD</b>)<br /><b>15.2 t/s</b> zero-drop · <b>39.1 t/s</b> 95B</td>
                   <td><span class="status status-live">MIT</span></td>
                 </tr>
                 <tr>

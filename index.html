@@ -64,36 +64,42 @@
           <div class="console-code">
             <div class="console-head">
               <div class="code-tabs" role="tablist" aria-label="Quick start">
-                <button class="code-tab active" data-tab="sieve320b" role="tab" aria-selected="true">320B Prompt Sieve</button>
-                <button class="code-tab" data-tab="yogohbp" role="tab" aria-selected="false">95B E8-16bit</button>
+                <button class="code-tab active" data-tab="regime397b" role="tab" aria-selected="true">397B Regime-Flip</button>
+                <button class="code-tab" data-tab="sieve320b" role="tab" aria-selected="false">320B Single/Dual GPU</button>
+                <button class="code-tab" data-tab="olmoe2m" role="tab" aria-selected="false">2-Min Repro (7B)</button>
                 <button class="code-tab" data-tab="numpy" role="tab" aria-selected="false">Pure NumPy (Book)</button>
               </div>
               <button class="copy-btn" id="copyCodeBtn" type="button">Copy</button>
             </div>
 
             <div class="code-body">
-              <pre class="code-pane active" data-pane="sieve320b"><code><span class="c-dim"># 1. Pack 320B GLM-5.3-Flash (12,096 experts) to 1.53125 bpw E8-12b v2</span>
-build\pack_htrq_e12.exe --from-gguf-trunk \
-  GLM-5.3-Flash-IQ3_XXS-00001.gguf GLM-5.3-E8-12b.e12
+              <pre class="code-pane active" data-pane="regime397b"><code><span class="c-dim"># 1. Build YogoEngine v2.6 + P-G24 (1.50 bpw) GPU packers</span>
+yogo build &amp;&amp; yogo doctor
 
-<span class="c-dim"># 2. Launch 320B Zero-NVMe Chat UI + OpenAI API (65.87 GiB in Mem)</span>
-build\yogo-engine.exe GLM-5.3-Flash-IQ3_XXS-00001.gguf GLM-5.3-E8-16b.yogo \
-  --cold-e12 GLM-5.3-E8-12b.e12 --ram-gb 46 \
-  --vault-gb 10.6 --dyn-gb 2.60 --sieve --vram-e12 \
-  --rdte-ram <span class="c-str">0.08</span> --serve <span class="c-str">8080</span>
+<span class="c-dim"># 2. Pack Qwen3.5-397B-A17B (30,720 experts -> 72.07 GiB, 0% SSD)</span>
+yogo pack qwen35 --gguf Qwen3.5-397B-MXFP4_MOE-00001.gguf --out ./qwen35_pg24 --mtp-dir ./mtp_bf16
 
-<span class="c-dim"># 0.00 GiB steady SSD · 10.9-15.2 tok/s zero-drop · 18.0-19.4 balanced</span>
-<span class="c-dim"># 0.96-2.62s PCIe Sieve · 2.2-2.5x vs static + lower PPL on CODE &amp; WT2</span></code></pre>
+<span class="c-dim"># 3. Launch Web Chat UI + OpenAI API at Golden Knee (Sieve-Gravity + MTP K=3)</span>
+yogo run ./qwen35_pg24 --profile <span class="c-str">balanced</span> --ctx <span class="c-str">16384</span> --port <span class="c-str">8080</span>
 
-              <pre class="code-pane" data-pane="yogohbp"><code><span class="c-dim"># 1. Compress 95B 512-expert MoE to 2.063 bpw YogoLattice E8-16bit (0-calib)</span>
-yogo-hbp-convert.exe --e8 NemoChonk-Nano-95B-MXFP4.gguf ./nemochonk_e8
+<span class="c-dim"># 0.00 GiB SSD · 0% Expert Drop · 89.8% VRAM hits from 20.3% VRAM capacity</span>
+<span class="c-dim"># 41.3 tok/s full-suite mean (peak 53.2 tok/s) · 4.71x matched HE-164 + GSM8K-100</span></code></pre>
 
-<span class="c-dim"># 2. Launch standalone pure-CUDA YogoEngine (3 CUDA Graphs, 128K ctx, OpenAI API)</span>
-yogo-engine.exe NemoChonk-Nano-95B-MXFP4.gguf ./nemochonk_e8 \
-  --serve <span class="c-str">8080</span> --ctx <span class="c-str">131072</span>
+              <pre class="code-pane" data-pane="sieve320b"><code><span class="c-dim"># Dual-GPU (35.5-41.1 tok/s) OR Single-12GB GPU (24.7 tok/s, Zero SSD)</span>
+yogo run ./glm53_pg24 --profile <span class="c-str">balanced</span> --port <span class="c-str">8080</span>
 
-<span class="c-dim"># −56.5% MoE size (49.7 → 21.7 GiB) · 39.06 tok/s decode (12.6× CPU offload)</span>
-<span class="c-dim"># 90.6 tok/s B=16 prefill · 23.0 GB/s PCIe 4.0 E8 · 8.78 Wiki / 3.31 Code PPL</span></code></pre>
+<span class="c-dim"># Single 12 GB GPU mode (1x RTX 3080 Ti + 64 GB DDR4, 0% NVMe)</span>
+yogo run ./glm53_pg24 --profile <span class="c-str">balanced</span> --single-gpu --port <span class="c-str">8080</span>
+
+<span class="c-dim"># 88/100 HumanEval-50 + GSM8K-50 @ 35.5 tok/s (vs 89/100 control @ 13.4 tok/s)</span>
+<span class="c-dim"># 7.3x VRAM hit amplification on a single 12 GB card (9.6% -> 70.3%)</span></code></pre>
+
+              <pre class="code-pane" data-pane="olmoe2m"><code><span class="c-dim"># Verify Sieve-Gravity in 2 minutes on macOS (Apple Silicon MPS), Linux, or Windows</span>
+pip install torch transformers accelerate
+python3 yogo.py repro-olmoe
+
+<span class="c-dim"># Proves bit-exact delta=0.0 identity on Softmax OLMoE-1B-7B (no shared expert)</span>
+<span class="c-dim"># Beats Static-Cache Gravity (-1.14 PPL) &amp; RDTE expert dropping (-7.23 PPL)</span></code></pre>
 
               <pre class="code-pane" data-pane="numpy"><code><span class="c-dim"># Own Your Intelligence: ~650-line pure Python + NumPy Qwen3-0.6B engine</span>
 <span class="c-kw">from</span> engine <span class="c-kw">import</span> Qwen3, Tokenizer, generate
@@ -113,13 +119,13 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               Measured on silicon
             </div>
             <dl class="readout">
-              <div><dt>320B Balanced (post-sieve)</dt><dd>19.4 <small>tok/s</small></dd></div>
-              <div><dt>320B Zero-Drop (0% drop)</dt><dd>15.2 <small>tok/s</small></dd></div>
-              <div><dt>320B 16-Task Suite Mean</dt><dd>14.6 <small>tok/s</small></dd></div>
+              <div><dt>397B Qwen3.5 (Peak / Knee)</dt><dd>53.2 / 41.3 <small>tok/s</small></dd></div>
+              <div><dt>397B VRAM Hit (20.3% cap)</dt><dd>89.8 <small>%</small></dd></div>
+              <div><dt>320B GLM-5.3 (HE+GSM)</dt><dd>35.5 <small>tok/s</small></dd></div>
+              <div><dt>320B Single 12 GB GPU</dt><dd>24.7 <small>tok/s</small></dd></div>
               <div><dt>Steady-State NVMe I/O</dt><dd>0.0 <small>MB/t</small></dd></div>
-              <div><dt>NemoChonk 95B Decode</dt><dd>39.1 <small>tok/s</small></dd></div>
             </dl>
-            <p class="readout-foot">Standalone YogoEngine on RTX 3080 Ti + RTX 3060 (24 GB VRAM) + Ryzen 7 5800X + 64 GB DDR4.</p>
+            <p class="readout-foot">Standalone YogoEngine v2.6 on RTX 3080 Ti (200W) + RTX 3060 (120W) + Ryzen 7 5800X + 64 GB DDR4. 0% expert dropping.</p>
           </aside>
         </div>
       </div>
@@ -230,9 +236,122 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
       <div class="container split">
         <p class="label">Inference research</p>
         <div>
-          <!-- Flagship Breakthrough 01: 320B Predictive Prompt Sieve + HTRQ -->
+          <!-- Flagship Breakthrough 01: 397B Sieve-Gravity & The Regime-Flip -->
           <div class="sec-head">
             <p class="label" style="color:var(--sapphire); margin-bottom:10px;">Breakthrough 01 / Latest Flagship Research</p>
+            <h2>Running 397B frontier AI models at 40 to 53 tok/s on a gaming PC with zero SSD streaming.</h2>
+            <p>
+              <strong>The problem:</strong> Offloaded Mixture-of-Experts models hit a brutal 2026 systems wall: with only ~20% of weights fitting in consumer VRAM,
+              standard RAM offloading crawls at <strong>6 to 8 tok/s</strong>, and speculative decoding backfires because verifying 4 tokens triggers 3x to 4x more slow RAM trips.
+              <strong>What we discovered:</strong> Pairing <strong>1.50 bpw Progressive Golay-24 compression</strong> (<code>72.07 GiB</code> for all 30,720 experts of <code>Qwen3.5-397B-A17B</code>)
+              with <strong>Prompt-Sieved Sieve-Gravity</strong> (zero retraining, zero expert dropping, unbiased weights) lifts live VRAM hits from <strong>19.1% to 86-94%</strong> from just 20.3% VRAM capacity.
+              Crossing the ~85% phase boundary flips Native MTP speculative decoding into <strong>Regime II Acceleration</strong>:
+              <strong>41.30 tok/s</strong> full-suite decode (<strong>4.71&times;</strong> matched vs exact Mode A, <strong>5.2&times; to 5.9&times;</strong> vs static, <strong>53.2 tok/s</strong> peak) across 528 paired <code>HumanEval-164 + GSM8K-100</code> evaluations on <code>Qwen3.5-397B</code>,
+              plus <strong>35.5 to 41.1 tok/s</strong> on <code>GLM-5.3 320B</code> (and <strong>24.7 tok/s</strong> on a <strong>single 12 GB GPU</strong>), verified across 3 distinct architectures.
+            </p>
+            <div class="hero-cta" style="margin-top:20px;">
+              <a href="research/regime-flip.html" class="btn btn-primary">Read plain-English breakdown <span class="arrow" aria-hidden="true">→</span></a>
+              <a href="public/research/YogoSieveGravity_RegimeFlip_Paper.pdf" target="_blank" rel="noopener" class="btn btn-ghost">Technical paper (PDF) <span class="arrow" aria-hidden="true">↓</span></a>
+              <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener" class="btn btn-ghost">Try YogoEngine v2.6 <span class="arrow" aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+
+          <div class="plates" style="margin-top:28px;">
+            <figure class="plate plate-wide reveal" style="background:var(--night); border-color:var(--night-line);">
+              <button type="button" class="plate-zoom" data-zoom="public/research/regime_flip_hero.jpg" aria-label="Enlarge editorial artwork of The Regime-Flip Phase Boundary">
+                <img src="public/research/regime_flip_hero.jpg" alt="Editorial architectural glass illustration of The Regime-Flip: scattered rays passing through a Yogo Sapphire crystal phase boundary and emerging as four aligned parallel beams into a compact sapphire core." loading="eager" style="background:var(--night);" />
+              </button>
+              <figcaption style="background:var(--night-2); color:var(--night-text); border-top:1px solid var(--night-line); padding:20px 24px;">
+                <div>
+                  <span class="plate-index" style="color:var(--sapphire-soft);">Visual Concept · Sieve-Gravity &amp; The Regime-Flip</span>
+                  <strong style="color:#ffffff;">From 19.1% to 86-94% VRAM hits (up to 13&times; fewer slow RAM trips) with 0% expert dropping</strong>
+                </div>
+                <p style="color:var(--night-dim);">Zero retraining, zero SSD streaming. Four scattered speculative rays (Regime I) cross the ~85% sapphire phase boundary into coherent parallel verification (Regime II) across Softmax and Sigmoid MoEs. <a href="research/regime-flip.html" class="text-link" style="color:var(--sapphire-soft);">Read full breakdown <span class="arrow" aria-hidden="true">→</span></a></p>
+              </figcaption>
+            </figure>
+
+            <figure class="plate plate-wide reveal">
+              <button type="button" class="plate-zoom" data-zoom="public/research/fig1_regime_flip_architecture.png" aria-label="Enlarge three-stage Regime-Flip runtime architecture">
+                <img src="public/research/fig1_regime_flip_architecture.png" alt="Three-stage Swiss architectural diagram of 1.50 bpw P-G24 compression, Prompt-Sieved Sieve-Gravity, and Regime II parallel B=4 speculative verification." loading="lazy" />
+              </button>
+              <figcaption>
+                <div>
+                  <span class="plate-index">Fig. 1 · 3-Stage Runtime Architecture</span>
+                  <strong>1.50 bpw P-G24 &rarr; Prompt-Sieved Sieve-Gravity &rarr; Regime II Parallel Verify (B=4)</strong>
+                </div>
+                <p>Holding 20.3% of experts in VRAM yields 86-91% live hits, hiding the remaining &lt;10% Ryzen AVX2 specialists completely behind GPU compute. <a href="research/regime-flip.html" class="text-link">Read explainer <span class="arrow" aria-hidden="true">→</span></a></p>
+              </figcaption>
+            </figure>
+
+            <figure class="plate plate-wide reveal">
+              <button type="button" class="plate-zoom" data-zoom="public/research/fig2_qwen35_397b_silicon.png" aria-label="Enlarge 397B and 320B live benchmark chart">
+                <img src="public/research/fig2_qwen35_397b_silicon.png" alt="Live silicon measurements of Qwen3.5-397B Regime-Flip throughput and Official OpenAI HumanEval plus GSM8K Pareto frontier across 397B and 320B models." loading="lazy" />
+              </button>
+              <figcaption>
+                <div>
+                  <span class="plate-index">Fig. 2 · Live Silicon Benchmarks (397B &amp; 320B)</span>
+                  <strong>4.71&times; faster matched decode (41.3 tok/s) across 264 paired HumanEval-164 &amp; GSM8K-100 tasks</strong>
+                </div>
+                <p>Exact control: 85.4% HE-164 / 96.0% GSM8K-100 (89.4% combined) at 8.76 tok/s. Golden Knee: 80.5% / 91.0% (84.5%, &minus;4.9 pp, p=0.0024, 93.6% paired agreement) at 41.30 tok/s, plus Single-12GB 320B (24.7 tok/s). <a href="public/research/YogoSieveGravity_RegimeFlip_Paper.pdf" target="_blank" rel="noopener" class="text-link">Download PDF <span class="arrow" aria-hidden="true">→</span></a></p>
+              </figcaption>
+            </figure>
+
+            <figure class="plate plate-wide reveal">
+              <button type="button" class="plate-zoom" data-zoom="public/research/fig3_regime_boundary_cross_arch.png" aria-label="Enlarge cross-architecture 320B and OLMoE 7B proof">
+                <img src="public/research/fig3_regime_boundary_cross_arch.png" alt="Two-panel cross-architecture chart showing GLM-5.3 320B Dual and Single-12GB Regime I collapse flipping to Regime II, plus OLMoE-1B-7B WikiText-2 perplexity superiority over Static-Cache Gravity and RDTE." loading="lazy" />
+              </button>
+              <figcaption>
+                <div>
+                  <span class="plate-index">Fig. 3 · Cross-Architecture Universality</span>
+                  <strong>Proved on Sigmoid 320B (Dual &amp; Single 12 GB GPU) and Zero-Shared-Expert Softmax OLMoE 7B</strong>
+                </div>
+                <p>Prompt-Sieved Sieve-Gravity beats Static-Cache Gravity (-1.14 PPL) and RDTE expert dropping (-7.23 PPL) with 0% dropped experts.</p>
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="tiers reveal" style="margin-top:32px;">
+            <article class="tier tier-featured">
+              <p class="tier-index">01/ <span>40.1 - 53.2 tok/s on 397B</span></p>
+              <h3>The Regime-Flip Theorem</h3>
+              <p class="tier-desc">Crossing ~85% VRAM hits flips speculative MoE decoding from a bandwidth stall into a 5.2-5.9&times; accelerator.</p>
+              <ul>
+                <li><strong>Qwen3.5-397B:</strong> <code>8.76 &rarr; 41.30</code> tok/s full-suite (<code>4.71&times;</code>; <code>5.21-5.87&times;</code> vs static), peak <code>53.20</code></li>
+                <li><strong>GLM-5.3 320B:</strong> flips long prose from <code>0.74&times;</code> collapse to <code>26.93</code> (<code>37.38</code> Code)</li>
+                <li><strong>Single 12 GB GPU:</strong> 320B hits <code>70.3%</code> VRAM from <code>9.5%</code> cap (<code>24.65 tok/s</code> Code)</li>
+                <li>Zero retraining, zero SSD streaming, zero expert dropping (all <em>K</em> experts execute)</li>
+              </ul>
+            </article>
+
+            <article class="tier">
+              <p class="tier-index">02/ <span>1.50 bpw · 72.07 GiB for 397B</span></p>
+              <h3>Progressive Golay-24 (P-G24)</h3>
+              <p class="tier-desc">NASA Voyager error-correcting lattice packs 30,720 experts into 72.07 GiB with Fused-3P INT8 dp4a kernels.</p>
+              <ul>
+                <li>Clean <code>MXFP4_MOE &rarr; P-G24</code> holds high coding accuracy at 1.50 bits per weight</li>
+                <li>Fused-3P INT8 <code>dp4a</code> kernel runs <strong>2.11&times; faster</strong> on RTX 3060 (bit-exact <code>0.000e+00</code>)</li>
+                <li>Outperforms Four-Russians LUTs and INT8 TensorCore <code>mma.sync</code> on 264-byte rows</li>
+                <li>Entire 397B model + Native MTP fits in 24 GB VRAM + 64 GB DDR4 (0 SSD)</li>
+              </ul>
+            </article>
+
+            <article class="tier">
+              <p class="tier-index">03/ <span>3 Architectures · 2-Min Repro</span></p>
+              <h3>Universal &amp; Reproducible</h3>
+              <p class="tier-desc">Proved across Softmax, Sigmoid, GDN+GQA, KDA+MLA, and zero-shared-expert MoEs with one-command CLI.</p>
+              <ul>
+                <li><code>yogo run ./model --profile balanced</code> auto-sizes GPUs &amp; opens Web Chat UI</li>
+                <li><code>yogo repro-olmoe</code> verifies <code>Sieve-Gravity</code> on any 8-12 GB GPU in 2 minutes</li>
+                <li>Beats Static-Cache Gravity (<code>-1.14</code> PPL) and <code>RDTE</code> dropping (<code>-7.23</code> PPL) on OLMoE</li>
+                <li>Full raw logs, McNemar paired tables, and honest failure boundaries published</li>
+              </ul>
+            </article>
+          </div>
+
+          <!-- Prior Milestone 02: 320B Predictive Prompt Sieve + HTRQ -->
+          <div style="margin-top:72px; padding-top:56px; border-top:1px solid var(--line);">
+          <div class="sec-head">
+            <p class="label" style="color:var(--sapphire); margin-bottom:10px;">Breakthrough 02 / Predictive Prompt Sieve Foundation</p>
             <h2>Running 320B frontier MoE models on a consumer desktop with zero steady-state SSD streaming.</h2>
             <p>
               <strong>The problem:</strong> A 320-billion-parameter Mixture-of-Experts model (<code>GLM-5.3-Flash</code>, 12,096 experts)
@@ -413,10 +532,12 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
             </div>
           </div>
 
-          <!-- Foundational Breakthrough 02: 95B YogoLattice + YogoEngine -->
+          </div>
+
+          <!-- Foundational Breakthrough 03: 95B YogoLattice + YogoEngine -->
           <div style="margin-top:72px; padding-top:56px; border-top:1px solid var(--line);">
             <div class="sec-head">
-              <p class="label" style="margin-bottom:10px;">Breakthrough 02 / Foundational Engine</p>
+              <p class="label" style="margin-bottom:10px;">Breakthrough 03 / Foundational Engine</p>
               <h2>Running 95B reasoning models at 39 tok/s on a consumer desktop.</h2>
               <p>
                 <strong>The foundation:</strong> Before scaling to 320B Zero-NVMe models, we built <strong>YogoLattice</strong> (zero-calibration
@@ -542,11 +663,11 @@ print(generate(model, tok, <span class="c-str">"Why is the sky blue?"</span>))</
               <tbody>
                 <tr>
                   <td>
-                    <strong><a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">YogoEngine + Prompt Sieve + YogoLattice</a></strong>
-                    <span class="sub-cell">Standalone pure-CUDA + AVX2 runtime for 95B-320B MoEs, Zero-Training Prompt Sieve, 1.53/2.06 bpw HTRQ, OpenAI API, <a href="public/research/YogoSieve_HTRQ_320B_Paper.pdf" target="_blank" rel="noopener">320B paper (PDF)</a> &amp; <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">95B paper (PDF)</a></span>
+                    <strong><a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">YogoEngine v2.6 (Regime-Flip + Sieve-Gravity + P-G24)</a></strong>
+                    <span class="sub-cell">Standalone pure-CUDA + AVX2 inference engine &amp; <code>yogo</code> CLI for 95B-397B MoEs, 1.50 bpw Golay-24, Sieve-Gravity, Native MTP, Web UI &amp; OpenAI API. <a href="public/research/YogoSieveGravity_RegimeFlip_Paper.pdf" target="_blank" rel="noopener">397B paper (PDF)</a> · <a href="public/research/YogoSieve_HTRQ_320B_Paper.pdf" target="_blank" rel="noopener">320B paper</a> · <a href="public/research/YogoLattice_YogoEngine_Paper.pdf" target="_blank" rel="noopener">95B paper</a></span>
                   </td>
-                  <td class="mono">Pure CUDA C++17<br />AVX2 / Zero ggml</td>
-                  <td class="mono"><b>19.4 t/s</b> 320B (<b>0 SSD</b>)<br /><b>15.2 t/s</b> zero-drop · <b>39.1 t/s</b> 95B</td>
+                  <td class="mono">Pure CUDA C++17<br />AVX2 / yogo CLI</td>
+                  <td class="mono"><b>40-53 t/s</b> 397B (<b>0 SSD</b>)<br /><b>35.5 t/s</b> 320B · <b>24.7 t/s</b> 1x12GB</td>
                   <td><span class="status status-live">MIT</span></td>
                 </tr>
                 <tr>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sieve-Gravity &amp; The Regime-Flip: 397B MoE at 40+ tok/s on Consumer Hardware | Yogo Labs</title>
+  <meta name="description" content="How Yogo Labs runs 397-billion-parameter Qwen3.5-397B-A17B at 40 to 53 tok/s on two 12 GB consumer GPUs and 64 GB DDR4 with zero SSD streaming and zero expert dropping." />
+  <link rel="icon" type="image/svg+xml" href="../public/yogo-labs-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css?v=4" />
+  <style>
+    .article-wrap { padding: 56px 0 96px; }
+    .article-head { max-width: 880px; margin-bottom: 36px; }
+    .article-head h1 { font-size: clamp(2rem, 4.6vw, 3.35rem); line-height: 1.06; letter-spacing: -0.035em; margin: 14px 0 18px; }
+    .article-lede { font-size: 1.12rem; line-height: 1.58; color: var(--ink-2); max-width: 780px; }
+    .article-meta { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 20px; font-size: 0.88rem; color: var(--ink-3); font-family: var(--font-mono); }
+    .hero-frame { background: var(--night); border-radius: 8px; overflow: hidden; margin: 32px 0 40px; border: 1px solid var(--night-line); }
+    .hero-frame img { width: 100%; display: block; object-fit: contain; background: #0b1020; }
+    .hero-frame figcaption { padding: 18px 24px; color: var(--night-dim); font-size: 0.92rem; line-height: 1.55; border-top: 1px solid var(--night-line); }
+    .hero-frame figcaption strong { color: #ffffff; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin: 28px 0 44px; }
+    .kpi-card { background: var(--wash); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; }
+    .kpi-card .k-val { font-family: var(--font-mono); font-size: 1.65rem; font-weight: 600; color: var(--sapphire); letter-spacing: -0.03em; }
+    .kpi-card .k-lbl { font-size: 0.85rem; color: var(--ink-2); margin-top: 4px; line-height: 1.4; }
+    .prose { max-width: 860px; }
+    .prose h2 { font-size: 1.62rem; letter-spacing: -0.025em; margin: 48px 0 14px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .prose h3 { font-size: 1.15rem; color: var(--sapphire); margin: 26px 0 10px; }
+    .prose p { font-size: 1.03rem; line-height: 1.66; color: var(--ink-2); margin-bottom: 16px; }
+    .prose p strong { color: var(--ink); }
+    .prose ul, .prose ol { margin: 8px 0 20px 22px; padding: 0; color: var(--ink-2); line-height: 1.65; }
+    .prose li { margin: 8px 0; }
+    .prose li strong { color: var(--ink); }
+    .note-box { background: var(--sapphire-wash); border-left: 3px solid var(--sapphire); padding: 18px 22px; border-radius: 0 6px 6px 0; margin: 24px 0; }
+    .note-box strong { color: var(--ink); }
+    .eq-block { background: var(--wash); border: 1px solid var(--line); border-radius: 6px; padding: 14px 18px; font-family: var(--font-mono); font-size: 0.92rem; text-align: center; margin: 18px 0 22px; color: var(--ink); overflow-x: auto; }
+    .code-snippet { background: var(--night); color: #e2e8f0; border-radius: 8px; padding: 18px 20px; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.6; overflow-x: auto; margin: 18px 0 24px; border: 1px solid var(--night-line); }
+    .article-fig { margin: 32px 0; }
+    .article-fig .plate { max-width: 100%; }
+  </style>
+</head>
+<body>
+  <header class="nav-wrap" id="navWrap">
+    <div class="container nav">
+      <a href="../index.html" class="brand" aria-label="Yogo Labs home">
+        <img class="brand-mark" src="../public/yogo-labs-mark.svg" alt="" width="25" height="24" />
+        <span class="brand-name">Yogo Labs</span>
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Primary">
+        <a href="../index.html#security">AI security</a>
+        <a href="../training/index.html">Training</a>
+        <a href="../index.html#research">Research</a>
+        <a href="../index.html#repos">Repositories</a>
+        <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="../public/research/YogoSieveGravity_RegimeFlip_Paper.pdf" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Download PDF</a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <div class="container">
+      <div class="article-head">
+        <p class="label" style="color:var(--sapphire);">Yogo Labs Research · Technical Report YL-2026-04</p>
+        <h1>Sieve-Gravity &amp; The Regime-Flip: Running 397B Frontier AI Models at 40+ tok/s on a Gaming PC</h1>
+        <p class="article-lede">
+          Frontier 300B to 400B open-weight AI models normally demand $100,000+ server racks or crawl at 6 to 8 tok/s when offloaded to consumer RAM.
+          By combining <strong>1.50 bpw Progressive Golay-24 compression</strong>, <strong>Prompt-Sieved Sieve-Gravity</strong> (zero retraining, zero expert dropping),
+          and <strong>Native Multi-Token Prediction (MTP)</strong>, we crossed a physical bandwidth phase boundary that unlocks <strong>40 to 53 tok/s</strong>
+          on <code>Qwen3.5-397B-A17B</code> and <strong>35 to 41 tok/s</strong> on <code>GLM-5.3-Flash 320B</code> using two 12 GB consumer GPUs and 64 GB DDR4 with <strong>zero SSD streaming</strong>.
+        </p>
+        <div class="article-meta">
+          <span>Yogo Labs Research</span>
+          <span>December 2026</span>
+          <span>MIT Open Source</span>
+          <span>RTX 3080 Ti (200W) + RTX 3060 (120W) + 64 GB DDR4</span>
+        </div>
+        <div class="hero-cta" style="margin-top:22px;">
+          <a href="../public/research/YogoSieveGravity_RegimeFlip_Paper.pdf" target="_blank" rel="noopener" class="btn btn-primary">Download full paper (PDF) <span class="arrow" aria-hidden="true">↓</span></a>
+          <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener" class="btn btn-ghost">Run YogoEngine on GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+          <a href="../index.html#research" class="btn btn-ghost">Back to overview</a>
+        </div>
+      </div>
+
+      <figure class="hero-frame">
+        <button type="button" class="plate-zoom" data-zoom="../public/research/regime_flip_hero.jpg" aria-label="Enlarge editorial artwork of The Regime-Flip Phase Boundary" style="display:block; width:100%; padding:0; border:0; background:none; cursor:zoom-in;">
+          <img src="../public/research/regime_flip_hero.jpg" alt="Minimalist obsidian and Yogo Sapphire optical glass illustration of four scattered beams crossing a sapphire crystal phase boundary into coherent parallel beams." style="max-height:540px; object-fit:cover;" />
+        </button>
+        <figcaption>
+          <strong>Visual concept:</strong> Four speculative token paths scatter across slow RAM in Regime I (left). Once Prompt-Sieved <code>Sieve-Gravity</code> pushes live VRAM hits past the ~85% phase boundary (center crystal), verification collapses into coherent, parallel GPU execution (right), multiplying throughput 5.2x to 5.9x with zero SSD reads and zero dropped experts.
+        </figcaption>
+      </figure>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="k-val" id="kpi-speed">40.1 - 53.2</div>
+          <div class="k-lbl">tok/s on <strong>397B</strong> <code>Qwen3.5-397B</code> (5.2x to 5.9x vs Static, 0% SSD)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-val" id="kpi-vram">90.5%</div>
+          <div class="k-lbl">live VRAM hit rate from just <strong>20.3%</strong> VRAM capacity (8.5x fewer RAM misses)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-val" id="kpi-acc">85.4% / 96.0%</div>
+          <div class="k-lbl" id="kpi-acc-lbl"><strong>1.50 bpw</strong> 397B exact control on full <code>HumanEval-164</code> &amp; <code>GSM8K-100</code> (<code>80.5% / 91.0%</code> @ 41.3 t/s)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-val">24.7 tok/s</div>
+          <div class="k-lbl"><strong>Single 12 GB GPU</strong> 320B proof (1x RTX 3080 Ti + 64 GB DDR4, Zero SSD)</div>
+        </div>
+      </div>
+
+      <article class="prose">
+        <h2>1. The Simple Idea: Why 400B Models Normally Crawl on Home PCs</h2>
+        <p>
+          Modern frontier AI models like <code>Qwen3.5-397B-A17B</code> are <strong>Mixture-of-Experts (MoE)</strong> architectures.
+          Picture a giant 60-floor hospital with <strong>512 specialist doctors on every floor</strong> (30,720 specialists in total).
+          For each word the AI writes, a triage desk (the <strong>router</strong>) calls only <strong>10 specialists</strong> per floor.
+        </p>
+        <p>
+          Even though only 17B of the 397B parameters work on any single word, all 30,720 specialists take <strong>221 GB</strong> at 4-bit precision.
+          On a consumer desktop with two 12 GB GPUs and 64 GB of RAM, only ~20% of the specialists fit inside fast GPU memory (VRAM).
+          The other 80% wait across town in slow DDR4 RAM. Every single word forces dozens of slow trips over DDR4, stalling generation at <strong>6 to 8 tokens per second</strong>.
+        </p>
+        <p>
+          Worse, standard <strong>speculative decoding</strong> (guessing 3 words ahead and checking 4 words at once) hits a well-known 2026 systems wall called
+          <strong>Speculative MoE Union Explosion</strong>: 4 different words call 3x to 4x more unique cold specialists from slow RAM, causing speculative decoding
+          to run <strong>slower than batch-size 1</strong> (we measured <code>0.74x</code> on 320B long essays).
+        </p>
+
+        <h2>2. Three Pieces That Trigger the Regime-Flip</h2>
+        <ol>
+          <li><strong>Progressive Golay-24 Compression (<code>P-G24</code>, 1.50 bpw):</strong> Built on the 24-bit binary Golay error-correcting lattice used on NASA's Voyager probes, <code>P-G24</code> packs all 30,720 experts of <code>Qwen3.5-397B</code> from clean <code>MXFP4_MOE</code> down to <strong>72.07 GiB</strong>. Combined with a <code>5.55 GiB</code> dense trunk and <code>1.20 GiB</code> Native MTP draft layer, the entire 397B brain fits inside consumer VRAM + 64 GB RAM with <strong>zero SSD streaming</strong>.</li>
+          <li><strong>Predictive Prompt Sieve + <code>Sieve-Gravity</code> (Zero Retraining, Zero Expert Dropping):</strong> While reading your prompt, the Prompt Sieve observes which experts naturally activate for your topic and swaps that active sub-brain into fast GPU VRAM over PCIe. During generation, <code>Sieve-Gravity</code> adds a small selection-only nudge to router logits for experts already standing in VRAM, while keeping their final voting weights <strong>100% unbiased</strong>:
+            <div class="eq-block">
+              TopK_select( z_e + delta * I[e in VRAM] ) &nbsp;&nbsp;|&nbsp;&nbsp; Final weights = Renorm( Softmax(z_raw) )
+            </div>
+            Marginal ties stay in fast VRAM, while genuine cold specialists whose raw score beats VRAM by more than <code>delta</code> (more than <code>2.72x</code> odds at <code>delta = 1.0</code> on Qwen3.5) <strong>still execute at full 1.50 bpw precision</strong>, never dropped. On <code>Qwen3.5-397B</code>, holding just <strong>20.3%</strong> of experts in VRAM yields <strong>86.5% to 90.5% live VRAM hits</strong> (8.5x fewer slow RAM trips).</li>
+          <li><strong>Crossing the ~85% Phase Boundary (The Regime-Flip):</strong> Once <code>Sieve-Gravity</code> cuts cold RAM misses below ~1 expert per layer, checking 4 speculative tokens at once hides the remaining RAM work completely behind our bit-exact Fused-3P INT8 <code>dp4a</code> GPU kernels and 60-layer CUDA Graphs. Speculative decoding flips from a bandwidth stall into a <strong>5.2x to 5.9x accelerator</strong>.</li>
+        </ol>
+
+        <div class="article-fig">
+          <figure class="plate plate-wide">
+            <button type="button" class="plate-zoom" data-zoom="../public/research/fig1_regime_flip_architecture.png" aria-label="Enlarge three-stage Regime-Flip runtime architecture">
+              <img src="../public/research/fig1_regime_flip_architecture.png" alt="Three-stage architecture diagram showing 1.50 bpw P-G24 compression, Prompt-Sieved Sieve-Gravity, and Regime II parallel B=4 verification." />
+            </button>
+            <figcaption>
+              <div>
+                <span class="plate-index">Fig. 1 · 3-Stage Runtime Architecture</span>
+                <strong>1.50 bpw P-G24 &rarr; Prompt-Sieved Sieve-Gravity &rarr; Regime II Parallel Verify (B=4)</strong>
+              </div>
+              <p>Holding 20.3% of experts in VRAM delivers 86% to 91% live hits, shrinking cold RAM work below 1 to 2 experts per layer so Ryzen AVX2 hides completely behind GPU compute.</p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <h2>3. Measured Proof Across Three Independent MoE Architectures</h2>
+        <p>
+          To prove this is a general physical property of Mixture-of-Experts routing rather than an artifact of one model family,
+          we verified the exact same zero-training mechanism across three distinct architectures:
+          <strong>(1) <code>Qwen3.5-397B-A17B</code></strong> (512 experts, top-10, Softmax router, Gated DeltaNet + Partial-RoPE GQA),
+          <strong>(2) <code>GLM-5.3-Flash 320B</code></strong> (288 experts, top-8, Sigmoid router, KDA + MLA, tested in both Dual-GPU and Single-12GB-GPU modes),
+          and <strong>(3) <code>OLMoE-1B-7B</code></strong> (64 experts, top-8, Softmax router, <strong>zero shared expert</strong>).
+        </p>
+
+        <div class="article-fig">
+          <figure class="plate plate-wide">
+            <button type="button" class="plate-zoom" data-zoom="../public/research/fig2_qwen35_397b_silicon.png" aria-label="Enlarge 397B and 320B live silicon benchmark chart">
+              <img src="../public/research/fig2_qwen35_397b_silicon.png" alt="Two-panel editorial chart showing Qwen3.5-397B Regime-Flip throughput progression from 7.7 to 53.2 tok/s and Official OpenAI HumanEval plus GSM8K Pareto curves for Qwen3.5-397B and GLM-5.3 320B." />
+            </button>
+            <figcaption>
+              <div>
+                <span class="plate-index">Fig. 2 · 397B &amp; 320B Live Silicon Proof</span>
+                <strong>Qwen3.5-397B Regime-Flip progression (left) and Official OpenAI HumanEval + GSM8K Speed vs Accuracy Pareto (right)</strong>
+              </div>
+              <p>All runs measured live on RTX 3080 Ti 12 GB (200W cap) + RTX 3060 12 GB (120W cap) + Ryzen 7 5800X + 64 GB DDR4 with 0.00 GiB SSD streaming and 0% expert dropping.</p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <h3>A. Matched 4-Prompt Phase Diagram on <code>Qwen3.5-397B-A17B</code></h3>
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Configuration (397B, 1.50 bpw, Zero SSD, 0% Drop)</th>
+                <th>Python (C01 / C04)</th>
+                <th>Rust / Essay</th>
+                <th>4-Prompt Mean</th>
+                <th>vs Static</th>
+                <th>VRAM Hit (20.3% cap)</th>
+                <th>MTP Accept</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>0. Static DDR4 Offload (<code>B=1</code>)</td>
+                <td class="mono">6.33 / 7.56</td>
+                <td class="mono">8.20 / 8.66</td>
+                <td class="mono"><b>7.69 tok/s</b></td>
+                <td class="mono">1.00&times;</td>
+                <td class="mono">19.1%</td>
+                <td class="mono">off</td>
+              </tr>
+              <tr>
+                <td>1. Prompt Sieve Only (<code>B=1, grav=0.0</code>)</td>
+                <td class="mono">13.35 / 12.72</td>
+                <td class="mono">13.64 / 15.37</td>
+                <td class="mono">13.77 tok/s</td>
+                <td class="mono">1.79&times;</td>
+                <td class="mono">49.5%</td>
+                <td class="mono">off</td>
+              </tr>
+              <tr>
+                <td>2. Regime I (<code>Sieve + MTP K=3, grav=0.0</code>)</td>
+                <td class="mono">16.45 / 17.31</td>
+                <td class="mono">17.24 / 16.80</td>
+                <td class="mono">16.95 tok/s</td>
+                <td class="mono">2.20&times;</td>
+                <td class="mono">44.2%</td>
+                <td class="mono">80.5%</td>
+              </tr>
+              <tr>
+                <td>3. Sieve-Gravity Only (<code>B=1, grav=1.0</code>)</td>
+                <td class="mono">23.42 / 23.61</td>
+                <td class="mono">22.04 / 23.34</td>
+                <td class="mono">23.10 tok/s</td>
+                <td class="mono">3.00&times;</td>
+                <td class="mono">88.3%</td>
+                <td class="mono">off</td>
+              </tr>
+              <tr>
+                <td><strong>5. Regime II Golden Knee (<code>grav=1.0 + MTP K=3</code>)</strong></td>
+                <td class="mono"><b>44.15 / 45.55</b></td>
+                <td class="mono"><b>37.22 / 33.26</b></td>
+                <td class="mono"><b>40.05 tok/s</b></td>
+                <td class="mono"><b>5.21&times;</b></td>
+                <td class="mono"><b>85.5%</b></td>
+                <td class="mono"><b>78.5%</b></td>
+              </tr>
+              <tr>
+                <td><strong>6. Regime II Turbo (<code>grav=1.5 + MTP K=3</code>)</strong></td>
+                <td class="mono"><b>45.99 / 53.20</b></td>
+                <td class="mono"><b>42.89 / 38.55</b></td>
+                <td class="mono"><b>45.16 tok/s</b></td>
+                <td class="mono"><b>5.87&times;</b></td>
+                <td class="mono"><b>93.8%</b></td>
+                <td class="mono">77.2%</td>
+              </tr>
+              <tr>
+                <td>8. Top-2 Protected (<code>grav=2.0, prot=2 + MTP K=3</code>)</td>
+                <td class="mono">49.19 / 49.23</td>
+                <td class="mono">41.81 / 36.73</td>
+                <td class="mono"><b>44.24 tok/s</b></td>
+                <td class="mono"><b>5.75&times;</b></td>
+                <td class="mono">88.8%</td>
+                <td class="mono"><b>80.1%</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>B. Official OpenAI Public Benchmarks (Full <code>HumanEval-164</code> + <code>GSM8K-100</code>)</h3>
+        <p>
+          Across <strong>528 paired benchmark evaluations (103,509 decoded tokens)</strong> plus a 3-turn mid-session topic-switch test on <code>Qwen3.5-397B-A17B</code>,
+          1.50 bpw <code>P-G24</code> with exact routing (Mode A) reaches <strong>85.37% HumanEval-164</strong> and <strong>96.00% GSM8K-100</strong> (<strong>89.39%</strong> combined) with zero SSD reads.
+          Enabling <code>Sieve-Gravity (1.00)</code> + Native MTP (<code>K=3</code>) provides an explicit, tunable speed-vs-accuracy Pareto dial: <strong>41.30 tok/s</strong> decode
+          (<strong>4.71&times;</strong> matched full-suite decode, <strong>3.34&times;</strong> vs warm exact B=1, <strong>2.28&times;</strong> end-to-end wall-clock including all 267 PCIe sieve carves),
+          preserving <strong>93.56%</strong> pass/fail agreement (<strong>84.47%</strong> combined, <code>-4.92 pp</code>, exact two-sided McNemar <code>p = 0.0024</code>) with 0% expert dropping.
+        </p>
+        <!-- FINAL_HE164_GSM100_TABLE_START -->
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Model &amp; Mode (Zero SSD, 0% Expert Drop)</th>
+                <th>HumanEval (<code>pass@1</code>)</th>
+                <th>GSM8K Exact</th>
+                <th>Combined</th>
+                <th>Sustained Speed</th>
+                <th>Matched Speedup</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Qwen3.5-397B</code> Exact Control (<code>Sieve B=1, grav=0.0</code>)</td>
+                <td class="mono"><b>140/164 (85.37%)</b></td>
+                <td class="mono"><b>96/100 (96.00%)</b></td>
+                <td class="mono"><b>236/264 (89.39%)</b></td>
+                <td class="mono">8.76 tok/s</td>
+                <td class="mono">1.00&times;</td>
+              </tr>
+              <tr>
+                <td><strong><code>Qwen3.5-397B</code> Regime II Golden Knee (<code>grav=1.0, K=3</code>)</strong></td>
+                <td class="mono"><b>132/164 (80.49%)</b></td>
+                <td class="mono"><b>91/100 (91.00%)</b></td>
+                <td class="mono"><b>223/264 (84.47%)</b></td>
+                <td class="mono"><b>41.30 tok/s</b></td>
+                <td class="mono"><b>4.71&times;</b> (2.28&times; wall)</td>
+              </tr>
+              <tr>
+                <td><code>GLM-5.3 320B</code> Exact Control (<code>Sieve B=1, grav=0.0</code>)</td>
+                <td class="mono">43/50 (86.0%)</td>
+                <td class="mono">46/50 (92.0%)</td>
+                <td class="mono">89/100 (89.0%)</td>
+                <td class="mono">13.36 tok/s</td>
+                <td class="mono">1.00&times;</td>
+              </tr>
+              <tr>
+                <td><strong><code>GLM-5.3 320B</code> Regime II (<code>grav=0.15, K=3</code>)</strong></td>
+                <td class="mono"><b>40/50 (80.0%)</b></td>
+                <td class="mono"><b>48/50 (96.0%)</b></td>
+                <td class="mono"><b>88/100 (88.0%)</b></td>
+                <td class="mono"><b>35.49 tok/s</b></td>
+                <td class="mono"><b>2.66&times;</b></td>
+              </tr>
+              <tr>
+                <td><strong><code>GLM-5.3 320B</code> Single-12GB GPU (1x 3080 Ti, Zero SSD)</strong></td>
+                <td class="mono">3/3 Python exec</td>
+                <td class="mono">2/2 Clean Essays</td>
+                <td class="mono">70.3% VRAM hit</td>
+                <td class="mono"><b>19.8 - 24.7 tok/s</b></td>
+                <td class="mono"><b>2.59 - 3.22&times;</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.92rem; color:var(--ink-3);">
+          <strong>Paired McNemar breakdown (397B):</strong> HumanEval-164 (both pass 130, A-only 10, B-only 2, both fail 22, <code>p=0.0386</code>);
+          GSM8K-100 (both pass 91, A-only 5, B-only 0, both fail 4, <code>p=0.0625</code>); Combined 264 (both pass 221, A-only 15, B-only 2, both fail 26, <code>p=0.0024</code>).
+          <strong>3-Turn Topic Switch (Python &rarr; History &rarr; Rust):</strong> <code>3.56-4.43s</code> PCIe carve per domain shift, decoding at <code>37.86 / 26.89 / 34.56 tok/s</code> (vs <code>11.43 / 12.67 / 12.96 tok/s</code> warm exact B=1).
+        </p>
+        <!-- FINAL_HE164_GSM100_TABLE_END -->
+
+        <div class="article-fig">
+          <figure class="plate plate-wide">
+            <button type="button" class="plate-zoom" data-zoom="../public/research/fig3_regime_boundary_cross_arch.png" aria-label="Enlarge cross-architecture 320B and OLMoE 7B proof">
+              <img src="../public/research/fig3_regime_boundary_cross_arch.png" alt="Two-panel editorial chart showing GLM-5.3 320B Regime I collapse flipping to Regime II across Dual and Single 12 GB GPU, and OLMoE-1B-7B WikiText-2 perplexity superiority over Static-Cache Gravity and RDTE." loading="lazy" />
+            </button>
+            <figcaption>
+              <div>
+                <span class="plate-index">Fig. 3 · Cross-Architecture Universality (320B Sigmoid &amp; 7B Zero-Shared-Expert)</span>
+                <strong>Regime I Collapse (0.74&times; on 320B prose) flipping to Regime II (37.38 Code / 24.65 Single-12GB), plus OLMoE 7B PPL proof</strong>
+              </div>
+              <p>On <code>OLMoE-1B-7B</code> (zero shared expert), Prompt-Sieved <code>Sieve-Gravity</code> beats Static-Cache Gravity by <strong>-1.14 WT2 PPL</strong> and beats <code>RDTE</code> expert dropping by <strong>-7.23 WT2 PPL</strong>.</p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <h2>4. Honest Engineering Boundaries &amp; Three Negative Laws</h2>
+        <div class="note-box">
+          <strong>Transparent scientific disclosure:</strong> Every approximation has a boundary. Mapping those exact failure edges is what makes a runtime trustworthy in production.
+        </div>
+        <ul>
+          <li><strong>Math is more sensitive to high gravity than code:</strong> Pushing Qwen3.5 gravity past the <code>1.00</code> Golden Knee to <code>1.25</code> adds +4 tok/s but drops GSM8K math accuracy; protecting top-2 exact specialists (<code>--sieve-protect 2</code>) restores alignment when running high gravity.</li>
+          <li><strong>Different router scales:</strong> <code>Qwen3.5-397B</code> uses <strong>pre-softmax logit</strong> gravity (<code>delta = 1.0</code> = <code>2.72x</code> odds tilt), while <code>GLM-5.3</code> uses <strong>post-sigmoid</strong> bias in <code>[0, 1]</code> (<code>delta = 0.15</code>).</li>
+          <li><strong>Topic-switch latency &amp; tight 64 GB RAM margin:</strong> Switching to a completely unrelated topic swaps VRAM experts over PCIe (~4 to 8 seconds on turn 1; amortized across multi-turn chats). Fitting 397B completely Zero-SSD uses ~59.7 GiB of host RAM on a 64 GiB machine.</li>
+          <li><strong>Three Negative Laws:</strong> (1) Never compress surviving cold specialists below <code>3P</code> (1.50 bpw), because cold breakthroughs carry the strongest specialist signal; (2) Never apply batch-consensus gravity inside speculative verification (reserve it for non-speculative multi-user batching); (3) Bit-exact Fused-3P INT8 <code>dp4a</code> (2.11x faster on RTX 3060) outperforms both Four-Russians LUTs and INT8 TensorCore <code>mma.sync</code> on 264-byte rows.</li>
+        </ul>
+
+        <h2>5. Try It Yourself (macOS Apple Silicon, Linux &amp; Windows)</h2>
+        <p>
+          Everything is MIT-licensed inside <strong>YogoEngine v2.6</strong>. You can verify the core <code>Sieve-Gravity</code> theorem in 2 minutes on a <strong>Mac (Apple Silicon MPS)</strong>, Linux, or Windows machine (zero C++ build required), or build and run full 397B/320B inference on Windows &amp; Linux NVIDIA GPUs with one command:
+        </p>
+<pre class="code-snippet"># 1. Verify Sieve-Gravity in 2 minutes on macOS (Apple Silicon MPS), Linux, or Windows:
+git clone https://github.com/YogoLabsAI/YogoEngine.git
+cd YogoEngine
+python3 yogo.py repro-olmoe
+
+# 2. Build &amp; run Qwen3.5-397B-A17B on Windows or Linux (NVIDIA CUDA + AVX2):
+yogo doctor
+yogo build
+yogo pack qwen35 --gguf Qwen3.5-397B-MXFP4_MOE-00001-of-00006.gguf --out ./qwen35_pg24 --mtp-dir ./mtp_bf16
+yogo run ./qwen35_pg24 --profile balanced
+# Open http://127.0.0.1:8080/ (Web UI) or POST /v1/chat/completions</pre>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <img class="brand-mark" src="../public/yogo-labs-mark.svg" alt="" width="25" height="24" />
+        <span class="brand-name">Yogo Labs</span>
+        <span>AI security research &amp; inference optimization</span>
+      </div>
+      <div class="footer-links">
+        <a href="../index.html#security">AI security</a>
+        <a href="../training/index.html">Training</a>
+        <a href="../index.html#research">Research</a>
+        <a href="../index.html#repos">Repositories</a>
+        <a href="https://github.com/YogoLabsAI/YogoEngine" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="researchLightbox" role="dialog" aria-modal="true" aria-label="Research figure" hidden>
+    <button type="button" class="lightbox-close" id="researchLightboxClose">Close</button>
+    <img id="researchLightboxImg" src="" alt="" />
+  </div>
+
+  <script src="../app.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
